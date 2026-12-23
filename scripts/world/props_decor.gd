@@ -325,7 +325,8 @@ func _train(o: Dictionary) -> void:
 func _snowmobile(o: Dictionary) -> void:
 	var xf := _laid(o, 1.0, 2.2)
 	var c := _color(o, Color("f08a24"))
-	_box3("clean", xf, 0, 0.3, 0.35, 0.55, 0.4, 1.9, IRON)
+	_box3("clean", xf, 0, 0.2, 0.35, 0.55, 0.52, 1.9, IRON)
+	_box3("clean", xf, 0, 1.05, -0.45, 0.07, 0.35, 0.07, IRON)
 	_box3("clean", xf, 0, 0.72, -0.5, 0.85, 0.5, 1.1, c)
 	_box3("clean", xf, 0, 0.58, 0.35, 0.6, 0.34, 1.7, shade(c, 0.75))
 	_box3("clean", xf, 0, 1.2, -0.72, 0.62, 0.45, 0.05, Color(0.55, 0.75, 0.9), Basis(Vector3.RIGHT, 0.5))
@@ -335,7 +336,7 @@ func _snowmobile(o: Dictionary) -> void:
 	_box3("clean", xf, 0, 1.2, -0.45, 0.9, 0.06, 0.06, IRON)
 	_box3("glow", xf, 0, 0.8, -1.07, 0.45, 0.14, 0.05, Color(1, 0.95, 0.8))
 	for x: float in [-0.5, 0.5]:
-		_box3("clean", xf, x, 0.06, -0.9, 0.16, 0.06, 1.2, c)
+		_box3("clean", xf, x, 0.02, -0.9, 0.16, 0.06, 1.2, c)
 		_box3("clean", xf, x, 0.25, -0.8, 0.06, 0.4, 0.06, IRON)
 	_collide_box(_at(xf, 0, 0.55, 0), Vector3(1.0, 1.1, 2.3))
 
