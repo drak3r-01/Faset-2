@@ -107,7 +107,6 @@ func _ready() -> void:
 	label.modulate = color.lightened(0.5)
 	label.visibility_range_end = 60.0
 	model.add_child(label)
-	visible = false
 	model.visible = false
 
 

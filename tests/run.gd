@@ -79,6 +79,9 @@ func _test_map(index: int, title: String) -> void:
 	game.feed.connect(func(k: Player, _v: Player, _h: bool) -> void:
 		if k: kills[0] += 1
 		else: frozen[0] += 1)
+	for p: Player in game.players.values():
+		if not p.model.is_visible_in_tree():
+			_check(false, "%s est visible" % p.nick)
 	_game = game
 	_travel = 0.0
 	_worst = 0.0

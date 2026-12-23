@@ -665,7 +665,8 @@ func _freeze(p: Player) -> void:
 	mi.mesh = k.to_mesh()
 	mi.material_override = Mats.toon()
 	_corpses.add_child(mi)
-	mi.global_position = pos
+	var ground := ray(pos + Vector3(0, 0.5, 0), pos - Vector3(0, 40, 0))
+	mi.global_position = ground.position if ground else pos  # éliminé en plein saut : posé au sol
 	mi.rotation.y = p.yaw + PI
 	mi.scale = Vector3(1.25, 0.3, 1.25)
 	var tw := mi.create_tween()
