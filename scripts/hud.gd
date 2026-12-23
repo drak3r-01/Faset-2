@@ -19,7 +19,7 @@ var _shown_hp := 100.0
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	game.feed.connect(_on_feed)
 	game.hit_landed.connect(_on_hit)

@@ -22,7 +22,7 @@ var _toast_tween: Tween
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_title.position = Vector2(70, 48)
 	_title.add_theme_constant_override("separation", -14)
 	_title.add_child(Ui.label("FASET 2", 120, Color.WHITE, 26))

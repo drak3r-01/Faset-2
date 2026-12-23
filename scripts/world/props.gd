@@ -319,7 +319,7 @@ func _cabin(o: Dictionary) -> void:
 	var base := _at(xf, 0, -1.0, 0)
 	_solid_box("stone", _at(base, 0, 0.55, 0), Vector3(w + 0.5, 1.3, d + 0.5))  # soubassement : 0,2 m hors sol
 	xf = _at(xf, 0, 0.2, 0)
-	var is_open: bool = o.get("open", false)
+	var is_open: bool = o.get("open") is bool and o.open
 	if is_open:
 		for x: float in [-1, 1]:
 			_solid_box("wood", _at(xf, x * (w * 0.5 - 0.12), h * 0.5, 0), Vector3(0.24, h, d), color)

@@ -13,6 +13,7 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 shallow : source_color = vec3(0.12, 0.6, 0.68);
 uniform vec3 deep : source_color = vec3(0.01, 0.17, 0.27);
 uniform float swell = 0.12;
+uniform float glow = 1.0;
 uniform bool reflections = true;
 
 varying vec3 wpos;
@@ -88,7 +89,7 @@ void fragment() {
 	foam *= step(0.0, below);
 
 	ALBEDO = mix(body * opacity, vec3(0.9, 0.96, 1.0), foam);
-	EMISSION = absorbed * (1.0 - opacity) * (1.0 - fres) * (1.0 - foam) + refl.rgb * refl.a * fres * (1.0 - foam);
+	EMISSION = body * opacity * 0.22 * glow + absorbed * (1.0 - opacity) * (1.0 - fres) * (1.0 - foam) + refl.rgb * refl.a * fres * (1.0 - foam);
 	SPECULAR = 0.5 * (1.0 - refl.a * 0.9);
 	ROUGHNESS = mix(0.06, 0.8, foam);
 	NORMAL = vn;

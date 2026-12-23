@@ -106,6 +106,7 @@ func _input(event: InputEvent) -> void:
 			if net.public_ip != "":
 				menu.toast("Adresse Internet de ta partie : %s" % net.public_ip)
 		elif menu.visible:
+			Settings.save()
 			_resume()
 		get_viewport().set_input_as_handled()
 

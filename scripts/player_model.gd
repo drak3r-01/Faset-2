@@ -77,10 +77,10 @@ static func ball_mesh() -> ArrayMesh:
 	if not _meshes.has("ball"):
 		var k := Kit.new()
 		var prof := PackedVector2Array()
-		for i in 7:
-			var a := PI * (i / 6.0 - 0.5)
+		for i in 11:
+			var a := PI * (i / 10.0 - 0.5)
 			prof.append(Vector2(cos(a), sin(a)) * 0.12)
-		k.lathe("toon", Transform3D.IDENTITY, prof, 10, Color(0.97, 0.98, 1.0), true)
+		k.lathe("toon", Transform3D.IDENTITY, prof, 16, Color(0.93, 0.96, 1.0), true)
 		var mesh := k.to_mesh()
 		mesh.surface_set_material(0, Mats.toon())
 		_meshes["ball"] = mesh
@@ -99,6 +99,7 @@ func _part(parent: Node3D, id: String, color: Color, pos: Vector3) -> void:
 
 static func _build(id: String, color: Color) -> ArrayMesh:
 	var k := Kit.new()
+	k.fine = true
 	var white := Color(0.96, 0.97, 1.0)
 	var dark := Color(0.17, 0.2, 0.3)
 	var accent := color.darkened(0.35)

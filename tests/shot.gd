@@ -25,6 +25,16 @@ func _ready() -> void:
 	pos.y += maxf(m.terrain.height(pos.x, pos.z), m.terrain.water_level) if c.size() > 3 else 0.0
 	cam.look_at_from_position(pos, Vector3(l[0], l[1], l[2]))
 	cam.make_current()
+	if a.has("models"):  # galerie de personnages devant la caméra
+		for i in 5:
+			var p := PlayerModel.new()
+			p.setup(PlayerModel.SOLO_COLORS[i], i)
+			add_child(p)
+			p.position = Vector3(l[0] + (i - 2) * 1.1, 0, l[2])
+			p.position.y = m.terrain.height(p.position.x, p.position.z)
+			p.rotation.y = PI + 0.5 * (i - 2)
+			for k in 20:
+				p.animate(0.05, [0.0, 8.0, 12.0, 8.0, 0.0][i], 0.0, i != 3, i == 2, 1.0 if i == 4 else 0.0)
 	for i in 24:
 		m.weather.advance(float(a.t) + i * 0.03)
 		await get_tree().process_frame

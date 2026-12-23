@@ -19,7 +19,7 @@
     ]
   },
   "water": {"level": -1.2, "frozen": true},
-  "sky": {"hours": [16.2, 18.2], "storm": [0.1, 1], "fog": 1.2, "aurora": 0.6, "azimuth": 100, "tint": "e4e0ff"},
+  "sky": {"hours": [17.5, 21], "storm": [0.05, 0.8], "fog": 1.2, "aurora": 0.9, "azimuth": 100, "tint": "f0d8ff"},
   "spawns": [
     {"pos": [-8, 44], "team": 0}, {"pos": [8, 44], "team": 0}, {"pos": [-16, 40], "team": 0}, {"pos": [16, 40], "team": 0}, {"pos": [0, 48], "team": 0}, {"pos": [-26, 38], "team": 0}
   ],

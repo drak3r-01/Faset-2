@@ -306,7 +306,7 @@ func _on_peer_left(id: int) -> void:
 
 
 func _respawn(p: Player) -> void:
-	var best: Dictionary = {}
+	var best: Dictionary = map.spawns.pick_random()  # si la map n'a rien prévu pour cette équipe
 	var best_score := -INF
 	for s in map.spawns:
 		if mode == Mode.TEAMS and s.team >= 0 and s.team != p.team:

@@ -13,6 +13,8 @@ class Buffer:
 ## Boîte aux arêtes adoucies : positions = coin + direction * arrondi.
 static var _box_n := PackedVector3Array()
 
+var fine := false  ## garder les arêtes douces même sur les petites pièces (personnages)
+
 var _buffers := {}
 var _materials := {}
 
@@ -20,7 +22,7 @@ var _materials := {}
 func box(mat: String, xf: Transform3D, size: Vector3, color := Color.WHITE, bevel := 0.05) -> void:
 	if _box_n.is_empty():
 		_make_box_template()
-	if minf(size.x, minf(size.y, size.z)) < 0.13:
+	if bevel <= 0.0 or (not fine and minf(size.x, minf(size.y, size.z)) < 0.13):
 		_plain_box(mat, xf, size, color)  # l'arrondi serait invisible : 12 triangles au lieu de 108
 		return
 	var r := minf(bevel, minf(size.x, minf(size.y, size.z)) * 0.45)

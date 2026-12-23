@@ -1,6 +1,8 @@
 // Ciel : dégradé selon la hauteur du soleil, soleil ou lune, nuages, étoiles, aurore.
 shader_type sky;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 render_mode use_half_res_pass;
+#endif
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 top_color : source_color;
@@ -66,7 +68,12 @@ void sky() {
 				float star = step(0.9972, h) * smoothstep(0.5, 0.1, length(fract(g) - 0.5));
 				col += star * night * (0.6 + 0.4 * sin(t * 2.0 + h * 900.0)) * smoothstep(0.0, 0.25, d.y) * 1.6;
 			}
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+			vec4 c = clouds(d, sun);
+			COLOR = mix(col, c.rgb, c.a) + (aurora > 0.01 ? curtains(d) * aurora * (1.0 - c.a) : vec3(0.0));
+#else
 			COLOR = col * (1.0 - HALF_RES_COLOR.a) + HALF_RES_COLOR.rgb;
+#endif
 		}
 	} else {
 		vec4 c = clouds(d, sun);

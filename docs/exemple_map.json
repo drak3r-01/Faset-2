@@ -1,0 +1,23 @@
+{
+  "name": "Ma première map",
+  "size": [80, 80],
+  "terrain": {
+    "bumps": 1.5,
+    "horizon": "mountains",
+    "shapes": [
+      {"pos": [0, -20], "radius": 9, "y": 5, "blend": 10},
+      {"points": [[0, 0, 5], [10, 2, -6], [4, 5, -18]], "width": 4, "blend": 4, "path": 1, "keep": 0}
+    ]
+  },
+  "sky": {"hours": [15, 18], "storm": [0, 0.6]},
+  "objects": [
+    {"type": "cabin", "pos": [0, -22], "open": true},
+    {"type": "pine", "pos": [12, 8], "scale": 1.5},
+    {"type": "campfire", "pos": [-6, 6]},
+    {"type": "snowman", "pos": [5, 10], "rot": 200}
+  ],
+  "spawns": [
+    {"pos": [-20, 10], "team": 0}, {"pos": [-15, 20], "team": 0},
+    {"pos": [20, 10], "team": 1}, {"pos": [15, 20], "team": 1}
+  ]
+}

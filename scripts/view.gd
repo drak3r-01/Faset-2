@@ -28,11 +28,13 @@ func _ready() -> void:
 	add_child(_hands)
 	_hands.add_child(_right)
 	_hands.add_child(_left)
+	_right.scale = Vector3.ONE * 0.72
+	_left.scale = Vector3.ONE * 0.72
 	_ball.mesh = PlayerModel.ball_mesh()
 	_ball.material_override = _hand_material()
 	_ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_right.add_child(_ball)
-	_ball.position = Vector3(0, 0.12, -0.05)
+	_ball.position = Vector3(-0.02, 0.095, -0.05)
 	game.hurt.connect(func(_from: Vector3) -> void: _shake = 1.0)
 	game.hit_landed.connect(func(_d: float, killed: bool) -> void: _kick = 1.0 if killed else 0.4)
 
@@ -87,12 +89,12 @@ func _animate_hands(p: Player, dt: float, bob: Vector2) -> void:
 	var reload := sin(clampf(p.reload_left / Player.RELOAD_TIME, 0.0, 1.0) * PI)
 	var pack := sin(p.reload_left * 22.0) * 0.03 * reload
 	var place := sin(_place * PI)
-	_right.position = Vector3(0.3 - s * 0.16 - reload * 0.17 + pack, -0.27 + s * 0.13 - reload * 0.1 + p.charge * 0.12, -0.5 - s * 0.3 + p.charge * 0.13)
+	_right.position = Vector3(0.33 - s * 0.16 - reload * 0.17 + pack, -0.31 + s * 0.13 - reload * 0.1 + p.charge * 0.12, -0.6 - s * 0.25 + p.charge * 0.1)
 	_right.rotation = Vector3(-s * 1.1 + p.charge * 0.7 + reload * 0.3, -s * 0.3, 0)
 	_left.position = Vector3(-0.34 + reload * 0.19 - pack, -0.4 + reload * 0.06 + place * 0.2, -0.46 - place * 0.25)
 	_left.rotation = Vector3(place * 0.6, -reload * 0.4, 0)
 	_ball.visible = p.ammo > 0 and _swing < 0.35 or reload > 0.0
-	_ball.scale = Vector3.ONE * (0.75 + p.charge * 1.1) * (1.0 - clampf(reload, 0.0, 0.6))
+	_ball.scale = Vector3.ONE * (0.5 + p.charge * 0.75) * (1.0 - clampf(reload, 0.0, 0.6))
 
 
 func _build_hands(color: Color) -> void:
@@ -103,6 +105,7 @@ func _build_hands(color: Color) -> void:
 				c.queue_free()
 		var side := 1.0 if hand == _right else -1.0
 		var k := Kit.new()
+		k.fine = true
 		var arm := Transform3D(Basis.from_euler(Vector3(0.5, side * 0.25, 0)), Vector3.ZERO)
 		k.box("t", arm.translated_local(Vector3(0, -0.03, 0.27)), Vector3(0.15, 0.15, 0.42), color, 0.06)
 		k.box("t", arm.translated_local(Vector3(0, -0.02, 0.09)), Vector3(0.18, 0.18, 0.09), Color(0.96, 0.97, 1), 0.04)
@@ -122,4 +125,5 @@ static func _hand_material() -> StandardMaterial3D:
 	m.z_clip_scale = 0.15
 	m.use_fov_override = true
 	m.fov_override = 62.0
+	m.rim = 0.2
 	return m

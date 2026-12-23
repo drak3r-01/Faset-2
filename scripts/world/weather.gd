@@ -63,7 +63,7 @@ func _ready() -> void:
 	_env.glow_hdr_threshold = 1.15
 	_env.adjustment_enabled = true
 	_env.adjustment_saturation = 1.18
-	_env.adjustment_contrast = 1.06
+	_env.adjustment_contrast = 1.12
 	var we := WorldEnvironment.new()
 	we.environment = _env
 	add_child(we)
@@ -104,7 +104,7 @@ func _apply_quality() -> void:
 func advance(t: float) -> void:
 	time = t
 	var n := clampf(_noise.get_noise_1d(t) * 1.1 + 0.5, 0.0, 1.0)
-	storm = lerpf(_storm_range.x, _storm_range.y, smoothstep(0.15, 0.85, n))
+	storm = lerpf(_storm_range.x, _storm_range.y, smoothstep(0.15, 0.85, n) * smoothstep(5.0, 60.0, t))  # la partie commence par temps clair
 	var gust := 0.75 + 0.25 * sin(t * 0.7) + 0.2 * sin(t * 1.9)
 	var dir := _azimuth + 0.8 + _noise.get_noise_1d(t * 0.6 + 500.0)
 	wind = Vector3(cos(dir), 0, sin(dir)) * lerpf(1.2, 11.0, storm) * gust
@@ -125,7 +125,7 @@ func _light() -> void:
 	var hour := lerpf(_hours.x, _hours.y, clampf(time / DAY_LENGTH, 0.0, 1.0))
 	var elevation := sin((hour - 7.0) / 10.0 * PI) * _path  # lever 7 h, coucher 17 h
 	var day := smoothstep(-5.0, 9.0, elevation)
-	var gold := smoothstep(-7.0, 1.0, elevation) * (1.0 - smoothstep(5.0, 24.0, elevation))
+	var gold := smoothstep(-7.0, 1.0, elevation) * (1.0 - smoothstep(3.0, 17.0, elevation))
 	var night := 1.0 - day
 	var veil := storm * storm  # le ciel ne se bouche vraiment que dans la tempête
 
@@ -140,8 +140,8 @@ func _light() -> void:
 	_sun.light_volumetric_fog_energy = lerpf(0.8, 1.6, gold)
 
 	var top := Color(0.025, 0.05, 0.14).lerp(Color(0.13, 0.36, 0.78), day).lerp(Color(0.2, 0.27, 0.55), gold * 0.75)
-	var horizon := Color(0.08, 0.13, 0.27).lerp(Color(0.63, 0.79, 0.95), day).lerp(Color(1.0, 0.63, 0.42), gold * 0.8)
-	var grey := Color(0.16, 0.19, 0.27).lerp(Color(0.72, 0.78, 0.86), day)
+	var horizon := Color(0.08, 0.13, 0.27).lerp(Color(0.63, 0.79, 0.95), day).lerp(Color(1.0, 0.74, 0.6), gold * 0.7)
+	var grey := Color(0.15, 0.2, 0.32).lerp(Color(0.74, 0.8, 0.88), day)
 	top = (top * _tint).lerp(grey * 0.8, veil * 0.9)
 	horizon = (horizon * _tint).lerp(grey, veil * 0.9)
 	_sky.set_shader_parameter("top_color", top)
@@ -151,20 +151,20 @@ func _light() -> void:
 	_sky.set_shader_parameter("cloud_dark", Color(0.05, 0.07, 0.14).lerp(Color(0.62, 0.7, 0.82), day).lerp(Color(0.5, 0.4, 0.55), gold * 0.8))
 	_sky.set_shader_parameter("cover", lerpf(0.42, 0.95, storm))
 	_sky.set_shader_parameter("night", night)
-	_sky.set_shader_parameter("aurora", _aurora * night * (1.0 - veil))
+	_sky.set_shader_parameter("aurora", 1.6 * _aurora * night * (1.0 - veil))
 	_sky.set_shader_parameter("t", time)
 
 	_env.ambient_light_color = top.lerp(horizon, 0.5).lerp(Color(0.6, 0.75, 1.0), 0.35)
 	_env.ambient_light_energy = lerpf(0.75, 0.95, day)
-	_env.fog_light_color = horizon
+	_env.fog_light_color = horizon.lerp(grey, 0.35)
 	_env.fog_light_energy = 1.0
 	_env.fog_sun_scatter = 0.25 * (1.0 - veil)
 	_env.fog_aerial_perspective = 0.55
 	_env.fog_sky_affect = lerpf(0.0, 0.7, veil)
-	_env.fog_density = _fog * lerpf(0.0014, 0.017, veil)
-	_env.volumetric_fog_density = _fog * lerpf(0.0045, 0.026, storm)
+	_env.fog_density = _fog * lerpf(0.0009, 0.012, veil)
+	_env.volumetric_fog_density = _fog * lerpf(0.002, 0.016, storm)
 	_env.volumetric_fog_albedo = Color(0.9, 0.95, 1.0)
-	_env.volumetric_fog_ambient_inject = 0.35
+	_env.volumetric_fog_ambient_inject = 0.15
 	if _snow:
 		_snow.amount_ratio = clampf(storm * 1.25, 0.0, 1.0)
 		var pm: ParticleProcessMaterial = _snow.process_material
