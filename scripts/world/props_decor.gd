@@ -116,62 +116,19 @@ func _campfire(o: Dictionary) -> void:
 	Fx.fire(root, xf.origin + Vector3(0, 0.25, 0))
 
 
-## Télésiège complet : une gare à chaque bout, des pylônes, le câble et ses sièges.
+## Télésiège (modèles 3D) : une gare à chaque bout, des pylônes, le câble et ses sièges.
 func _cable(o: Dictionary) -> void:
 	var e := _ends(o)
-	var h := _num(o, "height", 9.0)
-	var n := int(_num(o, "pylons", 3, 1, 12))
-	var steel := Color(0.35, 0.42, 0.5)
-	var line := _along(Vector3(e[0].x, 0, e[0].z), Vector3(e[1].x, 0, e[1].z))
-	var side := line.basis.x * 1.6
-	var tops: Array[Vector3] = [_lift_station(e[0], line.basis)]
-	for i in n:
-		var p := e[0].lerp(e[1], (i + 1.0) / (n + 1.0))
-		p.y = terrain.height(p.x, p.z)
-		var xf := Transform3D(line.basis, p)
-		kit.lathe("clean", xf, PackedVector2Array([Vector2(0.55, -1.2), Vector2(0.45, 0.3), Vector2(0.22, h)]), 10, steel)
-		_box3("clean", xf, 0, h, 0, 3.8, 0.28, 0.34, shade(steel, 1.2))
-		for x: float in [-1.6, 1.6]:
-			_box3("clean", xf, x, h + 0.12, 0, 0.16, 0.24, 1.4, IRON)
-		_collide_cylinder(xf, 0.45, h)
-		_foot(xf, 0, -1.2, 0)
-		tops.append(_at(xf, 0, h + 0.22, 0).origin)
-	tops.append(_lift_station(e[1], line.basis * Basis(Vector3.UP, PI)))
-	for i in tops.size() - 1:
-		for s: float in [-1, 1]:
-			var a := tops[i] + side * s
-			var b := tops[i + 1] + side * s
-			kit.box("clean", _along(a, b), Vector3(0.05, 0.05, a.distance_to(b)), IRON, 0.0)
-			var seats := int(a.distance_to(b) / 8.0)
-			for j in seats:
-				var c := Transform3D(line.basis, a.lerp(b, (j + 0.5) / seats))
-				if c.origin.y - terrain.height(c.origin.x, c.origin.z) < 3.6:
-					continue  # jamais de siège à hauteur de joueur
-				_box3("clean", c, 0, -0.8, 0, 0.07, 1.6, 0.07, steel)
-				_box3("clean", c, 0, -1.65, 0, 1.3, 0.1, 0.5, Color("d6453a"))
-				_box3("clean", c, 0, -1.35, 0.25, 1.3, 0.6, 0.08, Color("d6453a"))
-				_box3("snow", c, 0, -1.58, 0, 1.2, 0.07, 0.45)
-
-
-## Gare : dalle, quatre piliers, toit et grande roue où le câble fait demi-tour.
-func _lift_station(at: Vector3, basis: Basis) -> Vector3:
-	var xf := Transform3D(basis, Vector3(at.x, terrain.height(at.x, at.z), at.z))
-	var deep := _depth(xf, 3.2, 3.8)
-	_solid3("stone", xf, 0, 0.1 - deep * 0.5, 0, 6.2, deep + 0.1, 7.2)
-	for x: float in [-2.6, 2.6]:
-		for z: float in [-2.9, 2.9]:
-			_solid3("metal", xf, x, 2.2, z, 0.35, 4.3, 0.35, Color(0.5, 0.58, 0.68))
-	_solid3("metal", xf, 0, 4.45, 0, 6.6, 0.35, 7.6, Color("c23b34"))
-	_box3("snow", xf, 0, 4.7, 0, 6.5, 0.24, 7.5)
-	_solid3("wood", xf, 1.9, 1.35, 2.3, 1.4, 2.5, 1.2)
-	_box3("glow", xf, 1.17, 1.7, 2.3, 0.06, 0.7, 0.7, shade(WARM, 0.8))
-	kit.lathe("clean", _at(xf, 0, 3.55, 0.6), PackedVector2Array([Vector2(1.5, 0), Vector2(1.62, 0.03), Vector2(1.62, 0.2), Vector2(1.5, 0.22), Vector2(0.2, 0.16), Vector2(0, 0.16)]), 22, Color("e8b64a"))
-	kit.lathe("clean", _at(xf, 0, 3.5, 0.6), PackedVector2Array([Vector2(0, 0), Vector2(1.5, 0.05)]), 22, IRON)
-	_box3("clean", xf, 0, 4.0, 0.6, 0.3, 0.9, 0.3, IRON)
-	_light(_at(xf, 0, 3.2, 0).origin, WARM, 2.0, 7.0)
-	_drift(xf, 6.2, 7.2)
-	_foot(xf, 0, -deep, 0)
-	return _at(xf, 0, 3.66, 0.6).origin
+	var placed := Chairlift.build(e[0], e[1], int(_num(o, "pylons", 3, 1, 12)), terrain.height, root, solid)
+	for i in placed.size():
+		var xf := placed[i]
+		_foot(xf, 0, -0.5, 0)
+		if i == 0 or i == placed.size() - 1:
+			_mark(xf, 6.2, 7.2)
+			_drift(xf, 6.2, 7.2)
+			_light(_at(xf, 0, 3.0, 0).origin, WARM, 2.0, 7.0)
+		else:
+			_mark(xf, 1.5, 1.5)
 
 
 func _banner(o: Dictionary) -> void:

@@ -180,7 +180,11 @@ func _tower(o: Dictionary) -> void:
 
 
 ## Chalet. « open » : on peut entrer et traverser.
+## Sans « size » : le modèle 3D détaillé (6 x 6 m, traversable).
 func _cabin(o: Dictionary) -> void:
+	if not o.has("size"):
+		_chalet(_frame(o))
+		return
 	var size := _size(o, Vector3(6, 3, 7))
 	var xf := _frame(o)
 	var color := _color(o, Color(1, 0.95, 0.9))
@@ -239,6 +243,19 @@ func _cabin(o: Dictionary) -> void:
 		_bulbs(_at(xf, -w * 0.5 - 0.45, h - 0.3, d * 0.5 + 0.5).origin, _at(xf, 0, h + rise - 0.25, d * 0.5 + 0.5).origin, 0.05)
 		_bulbs(_at(xf, 0, h + rise - 0.25, d * 0.5 + 0.5).origin, _at(xf, w * 0.5 + 0.45, h - 0.3, d * 0.5 + 0.5).origin, 0.05)
 		_light(_at(xf, 0, 2.4, d * 0.5 + 1.2).origin, WARM, 1.5, 7.0)
+
+
+func _chalet(xf: Transform3D) -> void:
+	Models.place("cabin", xf, root, solid)
+	var points: Dictionary = Models.info("cabin").points
+	Fx.smoke(root, xf * (points.smoke as Vector3))
+	_light(xf * (points.light_in as Vector3), WARM, 2.2, 7.0)
+	_light(xf * (points.light_fire as Vector3), Color(1, 0.5, 0.18), 2.6, 5.0, "fires")
+	for side: String in ["light_front", "light_back"]:
+		_light(xf * (points[side] as Vector3), WARM, 1.5, 6.0)
+	_mark(xf, 7.0, 7.0)
+	_drift(xf, 6.6, 6.6)
+	_foot(xf, 0, -1.9, 0)
 
 
 func _gable(xf: Transform3D, w: float, rise: float, z: float, color: Color, mat := "wood") -> void:

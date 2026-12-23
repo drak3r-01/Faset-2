@@ -23,7 +23,7 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(tex, UV);
-	ALPHA = t.a;
+	ALPHA = t.a * smoothstep(0.5, 2.4, length(VERTEX));  // s'efface contre la caméra : on n'est jamais aveuglé
 	ALPHA_SCISSOR_THRESHOLD = 0.42;
 	// dessous des branches : sombre et sans neige
 	ALBEDO = FRONT_FACING ? t.rgb * tint : mix(t.rgb, vec3(0.05, 0.12, 0.09), 0.8 * under);

@@ -137,8 +137,7 @@ func _hamlets(props: Props, rng: RandomNumberGenerator, count: int) -> void:
 		var y := terrain.height(x, z)
 		if _slope(x, z, y) > 0.28 or y < terrain.water_level + 0.8 or props.taken.has(Vector2i(floori(x), floori(z))):
 			continue
-		props.place({"type": "cabin", "pos": [x, z], "rot": rad_to_deg(atan2(-x, -z)) + rng.randf_range(-40, 40),
-			"size": [rng.randf_range(5, 7), 3, rng.randf_range(6, 8)], "lights": placed % 2 == 0})
+		props.place({"type": "cabin", "pos": [x, z], "rot": rad_to_deg(atan2(-x, -z)) + rng.randf_range(-40, 40)})
 		placed += 1
 
 

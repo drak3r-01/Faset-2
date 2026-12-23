@@ -67,7 +67,7 @@ Options : `blend` (largeur de la pente ; compte au moins 1,5 fois le dénivelé 
 | `type` | Réglages |
 |---|---|
 | `house` | Maison où l'on entre : `size` [largeur, hauteur d'un étage, profondeur], `floors` (1 ou 2, escalier intérieur compris), `doors` et `doors_up` (côtés des portes, par exemple `"sn"`), `balcony`, `mat`, `roof` (`"flat"`), `color`, `roof_color`, `chimney`, `lights` |
-| `cabin` | `pos`, `size`, `rot`, `open` (on peut entrer), `color`, `roof_color` |
+| `cabin` | Chalet détaillé de 6 x 6 m, traversable : `pos`, `rot`. Avec `size`, une version simple aux dimensions voulues, qui accepte aussi `open`, `color`, `roof_color` |
 | `church` | Église traversante et son clocher |
 | `tunnel` | `from`, `to`, `width`, `height`, `top` (altitude du dessus, praticable). À poser dans une tranchée faite avec une forme `points` |
 | `bridge` | `from`, `to`, `width`, `mat`, `rails` |
@@ -77,7 +77,7 @@ Options : `blend` (largeur de la pente ; compte au moins 1,5 fois le dénivelé 
 | `tower` | `pos`, `radius`, `height`, `roof`, `roof_color` |
 | `arch` | `pos`, `width`, `height`, `mat` |
 | `ship` | Navire de 22 m : pont accessible par le milieu (deux côtés) et par la poupe, passage sous le pont |
-| `cable` | Télésiège avec ses deux gares : `from`, `to`, `pylons`, `height` |
+| `cable` | Télésiège avec ses deux gares : `from`, `to`, `pylons` |
 | `container` | `length`, `open` (traversable), `color` |
 | `radar`, `antenna`, `crane`, `igloo` | `pos`, `radius` ou `height`, `rot` |
 | `ruin`, `fence` | `from`, `to`, `height` |
