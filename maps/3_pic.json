@@ -59,6 +59,8 @@
     {"type": "skis", "pos": [-17.6, -5], "rot": 90},
     {"type": "rock", "pos": [-15, -9.4], "radius": 1.8},
     {"type": "rock", "pos": [17.6, 9.6], "radius": 1.8},
+    {"type": "crate", "pos": [-1.1, 1.2], "rot": 15, "size_m": 1.4},
+    {"type": "crate", "pos": [1.3, -0.2], "rot": 50, "size_m": 1.2},
     {"type": "cable", "from": [-25, 33], "to": [-20, -35], "pylons": 3, "height": 9.5},
     {"type": "house", "pos": [0, -34], "size": [11, 3.3, 8.2], "floors": 2, "doors": "sne", "balcony": "s", "color": "ffe2c4", "lights": true},
     {"type": "radar", "pos": [14, -37.5], "radius": 2.8},

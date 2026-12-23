@@ -86,17 +86,17 @@ func _candy(o: Dictionary) -> void:
 func _bigtree(o: Dictionary) -> void:
 	var xf := _frame(o)
 	var s := _num(o, "scale", 2.4, 0.5, 6.0)
-	var green := Color(0.1, 0.34, 0.24, 0.96)
-	kit.lathe("wood", xf, PackedVector2Array([Vector2(0.35, -0.3) * s, Vector2(0.25, 1.2) * s]), 8, shade(DARK, 1.3))
-	for i in 6:
-		var k := i / 6.0
-		var r := lerpf(2.3, 0.6, k) * s
-		var y := (0.8 + k * 4.4) * s
-		kit.lathe("leaf", _at(xf, 0, y, 0, Basis(Vector3.UP, i * 0.7)), PackedVector2Array([Vector2(r * 0.3, 0.25 * s), Vector2(r, 0), Vector2(r * 0.55, 0.6 * s), Vector2(0, 1.5 * s)]), 18, green, false, 0.13)
-		var n := int(r * 5.0)
-		for j in n:
-			var a := TAU * j / n + i
-			kit.box("glow", _at(xf, cos(a) * r * 0.93, y + 0.06, sin(a) * r * 0.93), Vector3.ONE * 0.17, BULBS[(i + j) % BULBS.size()], 0.07)
+	flora.add("pine0", xf * Transform3D(Basis().scaled(Vector3.ONE * s * 1.08), Vector3(0, -0.2, 0)))
+	var n := int(46 * minf(s, 2.0))
+	for i in n:  # boules et ampoules en spirale
+		var k := (i + 0.5) / n
+		var a := i * 2.4
+		var r := lerpf(2.0, 0.35, pow(k, 0.9)) * s
+		var at := _at(xf, cos(a) * r, (0.55 + k * 5.0) * s, sin(a) * r)
+		if i % 2:
+			kit.box("glow", at, Vector3.ONE * 0.17, BULBS[i % BULBS.size()], 0.07)
+		else:
+			kit.lathe("clean", at, PackedVector2Array([Vector2(0, -0.17), Vector2(0.14, -0.1), Vector2(0.17, 0), Vector2(0.14, 0.1), Vector2(0, 0.17)]), 8, [Color("d6303a"), Color("f2c14a"), Color("2f7df0")][i / 2 % 3], true)
 	for i in 5:
 		var a := TAU * i / 5.0
 		kit.box("glow", _at(xf, 0, 6.6 * s, 0, Basis(Vector3.BACK, a)) * Transform3D(Basis.IDENTITY, Vector3(0, 0.13 * s, 0)), Vector3(0.09, 0.36, 0.08) * s, Color(1, 0.8, 0.3), 0.03)

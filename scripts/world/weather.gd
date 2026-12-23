@@ -60,7 +60,7 @@ func _ready() -> void:
 	_env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	_env.fog_enabled = true
 	_env.glow_enabled = true
-	_env.glow_intensity = 0.7
+	_env.glow_intensity = 0.55
 	_env.glow_bloom = 0.05
 	_env.glow_map = load("res://assets/lens.png")
 	_env.glow_map_strength = 0.45
@@ -96,6 +96,7 @@ func _apply_quality() -> void:
 	_env.volumetric_fog_enabled = q >= Settings.Quality.MEDIUM
 	_env.volumetric_fog_length = 170.0
 	_env.volumetric_fog_detail_spread = 1.6
+	_env.volumetric_fog_sky_affect = 0.55
 	_env.volumetric_fog_anisotropy = 0.55
 	_sun.directional_shadow_max_distance = [45.0, 80.0, 130.0, 180.0][q]
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == Settings.Quality.LOW else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -160,16 +161,17 @@ func _light() -> void:
 	horizon = (horizon * _tint).lerp(grey, veil * 0.9)
 	_sky.set_shader_parameter("top_color", top)
 	_sky.set_shader_parameter("horizon_color", horizon)
-	_sky.set_shader_parameter("glow_color", _sun.light_color * lerpf(0.25, 0.9, day) * (1.0 - veil))
-	_sky.set_shader_parameter("cloud_lit", Color(0.12, 0.16, 0.28).lerp(Color(1, 1, 1), day).lerp(Color(1.0, 0.72, 0.6), gold * 0.8))
-	_sky.set_shader_parameter("cloud_dark", Color(0.05, 0.07, 0.14).lerp(Color(0.62, 0.7, 0.82), day).lerp(Color(0.5, 0.4, 0.55), gold * 0.8))
-	_sky.set_shader_parameter("cover", lerpf(0.42, 0.95, storm))
+	_sky.set_shader_parameter("glow_color", _sun.light_color * lerpf(0.25, 0.65, day) * (1.0 - veil))
+	var dusk := lerpf(0.2, 0.8, day)  # sans soleil, les nuages ne brunissent pas
+	_sky.set_shader_parameter("cloud_lit", Color(0.12, 0.16, 0.28).lerp(Color(1, 1, 1), day).lerp(Color(1.0, 0.72, 0.6), gold * dusk))
+	_sky.set_shader_parameter("cloud_dark", Color(0.05, 0.07, 0.14).lerp(Color(0.62, 0.7, 0.82), day).lerp(Color(0.5, 0.4, 0.55), gold * dusk))
+	_sky.set_shader_parameter("cover", lerpf(0.34, 0.95, storm))
 	_sky.set_shader_parameter("night", night)
 	_sky.set_shader_parameter("aurora", 1.6 * _aurora * night * (1.0 - veil))
 	_sky.set_shader_parameter("t", time)
 
 	_env.ambient_light_color = top.lerp(horizon, 0.5).lerp(Color(0.6, 0.75, 1.0), 0.35)
-	_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.25, 0.95, 0.65), _aurora * night * 0.22 * (1.0 - veil))
+	_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.25, 0.95, 0.65), _aurora * night * 0.12 * (1.0 - veil))
 	_env.ambient_light_energy = lerpf(0.75, 0.95, day)
 	_env.fog_light_color = horizon.lerp(grey, 0.35)
 	_env.fog_light_energy = 1.0

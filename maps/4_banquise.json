@@ -17,7 +17,7 @@
     {"points": [[-40, -4, 33], [40, -4, 33]], "width": 9, "blend": 4.5, "rough": 0.4, "keep": 0, "path": 0}
   ]},
   "water": {"level": 0},
-  "sky": {"hours": [17.2, 19.5], "storm": [0.05, 0.8], "fog": 0.8, "aurora": 1, "azimuth": 120, "sun_height": 30},
+  "sky": {"hours": [17.9, 20.5], "storm": [0.0, 0.7], "fog": 0.8, "aurora": 1, "azimuth": 120, "sun_height": 30},
   "spawns": [
     {"pos": [-47, -2], "team": 0},
     {"pos": [-46, -7], "team": 0},

@@ -23,7 +23,7 @@ void fragment() {
 	vec2 d = p - s;
 	float r = length(d);
 	float a = atan(d.y, d.x);
-	vec3 c = tint * (0.028 / (r + 0.035) - 0.02);
+	vec3 c = tint * (0.013 / (r + 0.03) - 0.012);
 	c += tint * pow(abs(cos(a * 4.0 + 0.3)), 60.0) * 0.16 * exp(-r * 5.0);
 	c += tint * pow(abs(cos(a * 9.0 + 1.1)), 90.0) * 0.08 * exp(-r * 4.0);
 	c += vec3(0.35, 0.6, 1.0) * exp(-abs(d.y) * 130.0) * exp(-abs(d.x) * 2.4) * 0.35;

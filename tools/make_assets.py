@@ -83,6 +83,10 @@ def painted():
         if snow_h is not None:
             snow = np.clip((lum - 0.6) / 0.15, 0, 1) * np.clip((a[..., 2] - a[..., 0]) / 12 + 1, 0, 1)
             h = lum * (1 - snow) + snow_h * snow
+            if name == "wood":  # les mêmes planches à l'abri, joints sombres à la place de la neige
+                bare = np.asarray(Image.fromarray(np.uint8(np.clip(a[..., 2] - a[..., 0] + 40, 0, 40) * 6)).filter(
+                    ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1)), float)[..., None] / 240
+                save("floor", a * (1 - bare) + np.array([74, 50, 38]) * bare, lum * (1 - bare[..., 0]), strength)
         tiled = Image.fromarray(np.uint8(np.pad(h, 8, "wrap") * 255)).filter(ImageFilter.GaussianBlur(1.6))
         save(name, a, np.asarray(tiled, float)[8:-8, 8:-8] / 255, strength)
 

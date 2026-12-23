@@ -61,7 +61,7 @@ void sky() {
 		} else {
 			// disque du soleil (ou de la lune, plus grand et plus doux)
 			float size = mix(0.9994, 0.9988, night);
-			col += LIGHT0_COLOR * smoothstep(size, size + 0.0003, dot(d, sun)) * mix(14.0, 1.6, night);
+			col += LIGHT0_COLOR * smoothstep(size, size + 0.0003, dot(d, sun)) * mix(7.0, 1.6, night);
 			if (night > 0.01 && d.y > 0.0) {
 				vec3 g = d * 190.0;
 				float h = hash(floor(g));

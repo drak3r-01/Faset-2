@@ -3,7 +3,7 @@ extends Node3D
 ## Mer de brume au bord de la map : des voiles qui défilent l'un devant l'autre, et du
 ## vrai brouillard volumétrique derrière eux quand la qualité le permet.
 
-const VEILS := [[4.0, 9.0, 0.3], [16.0, 15.0, 0.45], [36.0, 24.0, 0.6], [75.0, 38.0, 0.7]]  # distance, hauteur, opacité
+const VEILS := [[5.0, 10.0, 0.38], [17.0, 19.0, 0.6], [38.0, 30.0, 0.75], [78.0, 46.0, 0.85]]  # distance, hauteur, opacité
 
 var _mat := ShaderMaterial.new()
 

@@ -178,7 +178,7 @@ func _undergrowth(props: Props, rng: RandomNumberGenerator, groves: FastNoiseLit
 			props.flora.add("pebble", _upright(rng, x, g.x, z, s), Color(0.8, 0.82, 0.88))
 		elif pick < 0.27 and open and not _near_taken(props, x, z, 1):
 			var s := rng.randf_range(0.7, 2.0)
-			props.flora.add("mound", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, 0.3, s * 0.7)), Vector3(x, g.x - 0.06, z)))
+			props.flora.add("mound", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, 0.5 + s * 0.4, s * 0.7)), Vector3(x, g.x - 0.06, z)))
 		elif open and steep < 0.7 and lush > 0.08:
 			if pick > 0.94 and not _near_taken(props, x, z, 1):
 				props.flora.add("bush", _upright(rng, x, g.x, z, rng.randf_range(0.6, 1.1)))

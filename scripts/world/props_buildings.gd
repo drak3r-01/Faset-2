@@ -83,10 +83,10 @@ func _flight(a: Vector3, b: Vector3, width: float, mat: String, color: Color, ra
 		var p := a.lerp(b, (i + 0.5) / n)
 		var top := p.y + 0.08
 		var low := top - 0.12
-		if mat != "wood":
+		if mat not in ["wood", "floor"]:
 			low = minf(terrain.height(p.x, p.z) - 0.4, top - 0.3) if top - terrain.height(p.x, p.z) < 7.0 else top - 0.5
 		kit.box(mat, Transform3D(yaw, Vector3(p.x, (top + low) * 0.5, p.z)), Vector3(width, top - low, tread + 0.05), color, 0.03)
-	if mat == "wood":
+	if mat in ["wood", "floor"]:
 		var tilt := slope.basis
 		for x: float in [-1, 1]:  # limons
 			kit.box("wood", Transform3D(tilt, slope * Vector3(x * (width * 0.5 - 0.08), -0.14, 0)), Vector3(0.12, 0.34, length), shade(DARK, 1.5), 0.02)
@@ -339,7 +339,7 @@ func _house(o: Dictionary) -> void:
 	var beam := shade(DARK, 1.25)
 	var deep := _depth(xf, w * 0.5 + 0.2, d * 0.5 + 0.2)
 	_solid3("stone", xf, 0, -deep * 0.5 - 0.02, 0, w + 0.3, deep + 0.04, d + 0.3)
-	_box3("wood" if timber else "metal", xf, 0, 0.0, 0, w - 0.3, 0.04, d - 0.3, shade(Color.WHITE, 0.8))
+	_box3("floor", xf, 0, 0.0, 0, w - 0.3, 0.04, d - 0.3, shade(Color.WHITE, 0.8))
 	_foot(xf, 0, -deep, 0)
 	for f in floors:
 		for side: Array in [["s", 0.0, w, d], ["n", PI, w, d], ["e", PI / 2, d, w], ["o", -PI / 2, d, w]]:
@@ -375,15 +375,22 @@ func _house(o: Dictionary) -> void:
 					if not has_door and length > 6.0:
 						_box3("wood", face, bx, h * 0.5, 0.13, 0.15, h, 0.07, beam)
 						_box3("wood", face, bx * 0.5, h * 0.5, 0.12, 0.13, Vector2(bx, h).length() * 0.96, 0.06, beam, Basis(Vector3.BACK, -s * atan2(absf(bx), h)))
-			else:
+			elif mat == "metal":
 				for i in int(length / 2.2) + 1:
-					_box3("metal", face, -length * 0.5 + 0.1 + i * (length - 0.2) / int(length / 2.2), h * 0.5, 0.14, 0.14, h, 0.1, shade(color, 0.75))
+					var x := -length * 0.5 + 0.1 + i * (length - 0.2) / int(length / 2.2)
+					if holes.all(func(q: Array) -> bool: return absf(x - q[0]) > q[1] * 0.5 + 0.3) and (f > 0 or spots.all(func(q: float) -> bool: return absf(x - q) > 0.65)):
+						_box3("metal", face, x, h * 0.5, 0.14, 0.14, h, 0.1, shade(color, 0.75))
+			else:  # chaînes d'angle et bandeau de pierre
+				_box3("stone", face, 0, h - 0.1, 0.1, length + 0.1, 0.24, 0.16, shade(Color.WHITE, 1.1))
+				for i in int(h / 0.4):
+					for s: float in [-1, 1]:
+						_box3("stone", face, s * (length * 0.5 - (0.2 if i % 2 else 0.32)), (i + 0.5) * 0.4, 0.06, 0.45 if i % 2 else 0.7, 0.38, 0.24, shade(Color.WHITE, 1.1))
 			if f == 1 and side[0] in balcony:
 				_balcony(face, minf(length - 0.6, 5.0))
 	if floors == 2:
 		_inner_stairs(xf, w, h, d, "o" in doors or "o" in doors_up)
 	var top := floors * h
-	_solid3("wood" if timber else "metal", xf, 0, top + 0.08, 0, w, 0.16, d, shade(Color.WHITE, 0.75))
+	_solid3("metal" if mat == "metal" else "floor", xf, 0, top + 0.08, 0, w, 0.16, d, shade(Color.WHITE, 0.75))
 	_furnish(xf, w, h, d, doors, "o" in doors or "o" in doors_up)
 	if str(o.get("roof", "")) == "flat":
 		_solid3(mat, xf, 0, top + 0.3, 0, w + 0.3, 0.3, d + 0.3, shade(color, 0.85))
@@ -425,13 +432,13 @@ func _inner_stairs(xf: Transform3D, w: float, h: float, d: float, east: bool) ->
 	var x := s * (w * 0.5 - 1.28)
 	var hole := 2.2
 	var inner := w - hole
-	_solid3("wood", xf, -s * hole * 0.5, h - 0.1, 0, inner, 0.2, d - 0.3)
+	_solid3("floor", xf, -s * hole * 0.5, h - 0.1, 0, inner, 0.2, d - 0.3)
 	var edge := (d - run) * 0.5
 	for z: float in [-1, 1]:
-		_solid3("wood", xf, s * (w - hole) * 0.5, h - 0.1, z * (run * 0.5 + edge * 0.5), hole, 0.2, edge - 0.15)
+		_solid3("floor", xf, s * (w - hole) * 0.5, h - 0.1, z * (run * 0.5 + edge * 0.5), hole, 0.2, edge - 0.15)
 	var a := xf * Vector3(x, 0.02, run * 0.5)
 	var b := xf * Vector3(x, h, -run * 0.5)
-	_flight(a, b, 1.95, "wood", shade(Color.WHITE, 0.9), false)
+	_flight(a, b, 1.95, "floor", shade(Color.WHITE, 0.9), false)
 	for i in 5:
 		_box3("wood", xf, s * (w * 0.5 - hole), h + 0.45, (i / 4.0 - 0.5) * run, 0.09, 0.9, 0.09, shade(DARK, 1.6))
 	_box3("wood", xf, s * (w * 0.5 - hole), h + 0.9, 0, 0.1, 0.09, run, shade(DARK, 1.6))
@@ -447,7 +454,7 @@ func _furnish(xf: Transform3D, w: float, h: float, d: float, doors: String, stai
 	# meubles dans l'angle opposé à l'escalier, loin des portes
 	var s := -1.0 if stairs_east else 1.0
 	var corner := _at(xf, s * (w * 0.5 - 0.65), 0, -d * 0.5 + 1.0)
-	_solid3("wood", corner, 0, 0.95, 0, 0.55, 1.9, 1.5, shade(Color.WHITE, 0.75))
+	_solid3("floor", corner, 0, 0.95, 0, 0.55, 1.9, 1.5, shade(Color.WHITE, 0.75))
 	for i in 6:
 		_box3("clean", corner, -s * 0.24, 0.55 + 0.55 * (i / 3), -0.45 + (i % 3) * 0.45, 0.16, 0.3, 0.24, BULBS[i % 5])
 	_barrel({"pos": _list(xf * Vector3(s * (w * 0.5 - 0.7), 0, d * 0.5 - 0.75))})
@@ -653,6 +660,7 @@ func _ship(o: Dictionary) -> void:
 			_solid3("wood", xf, p.x, deck + 0.45, p.z, 0.2, 0.75, long, shade(DARK, 1.5), turn)
 			_box3("clean", xf, p.x, deck - 0.45, p.z, 0.36, 0.3, long, Color(0.95, 0.95, 0.95), turn)
 			_box3("snow", xf, p.x, deck + 0.85, p.z, 0.28, 0.1, long, Color.WHITE, turn)
+	_solid3("wood", xf, 0, 1.6, -half, 0.75, 5.4, 0.5, shade(DARK, 1.5))  # étrave
 	# tableau arrière : la poupe est fermée, son pont reste ouvert pour une passerelle
 	_solid3("metal", xf, 0, 1.15, half, _beam_width(1.0) * 2.0 + 0.3, 4.3, 0.3, shade(c, 0.85))
 	for z: float in [-1.0, 1.0]:  # cloisons de part et d'autre de la brèche

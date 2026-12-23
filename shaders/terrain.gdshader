@@ -59,9 +59,12 @@ void fragment() {
 	// roche en projection à trois axes : pas d'étirement sur les falaises
 	vec3 w = pow(abs(n), vec3(4.0));
 	w /= w.x + w.y + w.z;
-	float rs = dist > 120.0 ? 0.04 : 0.16;
+	float rs = dist > 120.0 ? 0.03 : 0.16;
 	vec3 rock = texture(rock_tex, wpos.zy * rs).rgb * w.x + texture(rock_tex, wpos.xz * rs).rgb * w.y + texture(rock_tex, wpos.xy * rs).rgb * w.z;
 	vec2 rn = (texture(rock_n, wpos.zy * rs).xy * w.x + texture(rock_n, wpos.xz * rs).xy * w.y + texture(rock_n, wpos.xy * rs).xy * w.z) * 2.0 - 1.0;
+	float far = smoothstep(90.0, 160.0, dist);  // au loin, des parois et non des blocs
+	rock = mix(rock, vec3(0.2, 0.25, 0.32), far * 0.6);
+	rn *= 1.0 - far * 0.5;
 	float cliff = 1.0 - smoothstep(0.62, 0.8, n.y + (mid.r - 0.5) * 0.35);
 	// strates de neige accrochées à la falaise
 	cliff *= smoothstep(0.25, 0.5, texture(noise_tex, vec2(wpos.x + wpos.z, wpos.y * 5.0) * 0.03).g + 0.12);

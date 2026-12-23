@@ -98,7 +98,7 @@
     {"type": "lamp", "pos": [14, 41]},
     {"type": "lamp", "pos": [-24, 8]},
     {"type": "lamp", "pos": [24, 16.6]},
-    {"type": "lights", "from": [-14, 41], "to": [14, 41], "dy": 3.4},
+    {"type": "lights", "from": [-14, 41], "to": [14, 41], "dy": 5.2, "sag": 0.06},
     {"type": "bunting", "from": [-20, 3.4, 33], "to": [-1, 3, 34]},
     {"type": "banner", "pos": [-8, 26.2], "height": 4.4, "color": "e0453a", "color2": "2f7df0"},
     {"type": "banner", "pos": [8, 26.2], "height": 4.4, "color": "e0453a", "color2": "2f7df0"},

@@ -8,6 +8,7 @@ global uniform float game_time;
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float bend = 1.0;
+uniform float under = 0.0;  // 1 : le revers est à l'ombre (branches de sapin)
 
 varying vec3 tint;
 
@@ -25,7 +26,7 @@ void fragment() {
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.42;
 	// dessous des branches : sombre et sans neige
-	ALBEDO = FRONT_FACING ? t.rgb * tint : mix(t.rgb, vec3(0.05, 0.12, 0.09), 0.8);
+	ALBEDO = FRONT_FACING ? t.rgb * tint : mix(t.rgb, vec3(0.05, 0.12, 0.09), 0.8 * under);
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.25;
 	BACKLIGHT = min(t.rgb, vec3(0.3, 0.45, 0.32)) * 0.4;

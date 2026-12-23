@@ -22,7 +22,7 @@ func commit(parent: Node3D) -> void:
 		var near: float = NEAR[type]
 		_spawn(parent, mesh(type), list, 0.0, near, type != "grass" and type != "pebble")
 		if type.begins_with("pine") or type == "birch":
-			_spawn(parent, mesh(type + "_far"), list, near, 0.0, true)
+			_spawn(parent, mesh(type + "_far"), list, near, 0.0, false)
 	_items.clear()
 
 
@@ -58,7 +58,7 @@ static func mesh(type: String) -> Mesh:
 		match type:
 			"pine0": _meshes[type] = _pine(1, 13, 8, 2)
 			"pine1": _meshes[type] = _pine(2, 11, 7, 2)
-			"pine0_far", "pine1_far": _meshes[type] = _pine(3, 6, 5, 1)
+			"pine0_far", "pine1_far": _meshes[type] = _pine(3, 9, 5, 1)
 			"birch": _meshes[type] = _birch(true)
 			"birch_far": _meshes[type] = _birch(false)
 			"grass": _meshes[type] = _cards("grass", 3, 0.75, 0.6)
@@ -73,6 +73,7 @@ static func _material(tex: String, bend: float) -> ShaderMaterial:
 	m.shader = load("res://shaders/foliage.gdshader")
 	m.set_shader_parameter("tex", load("res://assets/%s.png" % tex))
 	m.set_shader_parameter("bend", bend)
+	m.set_shader_parameter("under", float(tex == "branch"))
 	return m
 
 
@@ -121,7 +122,7 @@ static func _pine(seed_: int, tiers: int, per_tier: int, folds: int) -> ArrayMes
 			var r := reach * rng.randf_range(0.85, 1.12)
 			_branch(st, Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt), Vector3(0, y + rng.randf_range(-0.1, 0.1), 0)), r, r * (0.95 if folds > 1 else 1.35), r * 0.34, folds)
 	for j in 3:  # flèche
-		_branch(st, Transform3D(Basis(Vector3.UP, TAU * j / 3.0) * Basis(Vector3.RIGHT, 1.3), Vector3(0, 5.35, 0)), 0.85, 0.3, 0.0, folds)
+		_branch(st, Transform3D(Basis(Vector3.UP, TAU * j / 3.0) * Basis(Vector3.RIGHT, 1.3), Vector3(0, 5.45, 0)), 0.6, 0.24, 0.0, folds)
 	var m := st.commit()
 	m.surface_set_material(0, _material("branch", 1.0))
 	return _trunk(m, 0.18, 5.2)
@@ -204,7 +205,10 @@ static func _bush() -> ArrayMesh:
 ## Caillou ou congère : fermé dessous, moitié enterré.
 static func _stone(mat: String, sides: int) -> ArrayMesh:
 	var k := Kit.new()
-	var prof := PackedVector2Array([Vector2(0, -0.45), Vector2(0.8, -0.35), Vector2(1, 0), Vector2(0.72, 0.4), Vector2(0.3, 0.6), Vector2(0, 0.62)])
+	var prof := PackedVector2Array([Vector2(0, -0.45), Vector2(0.9, -0.3), Vector2(1, 0), Vector2(0.92, 0.2), Vector2(0.76, 0.36), Vector2(0.55, 0.47), Vector2(0.3, 0.54), Vector2(0, 0.56)])
+	if mat == "snow":  # aplatie ici et non par l'instance, qui fausserait l'éclairage
+		for i in prof.size():
+			prof[i].y *= 0.34
 	k.lathe(mat, Transform3D.IDENTITY, prof, sides, Color.WHITE, mat == "snow", 0.0, 0.0 if mat == "snow" else 0.2, 3)
 	var m := k.to_mesh()
 	m.surface_set_material(0, Mats.world(mat))

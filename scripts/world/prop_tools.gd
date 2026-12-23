@@ -102,9 +102,12 @@ func _drift(xf: Transform3D, w: float, d: float) -> void:
 		for i in n:
 			var along := ((i + 0.5) / n - 0.5) * length
 			var p := xf * (Vector3(along, 0, side[1] * (d * 0.5 + 0.1)) if side[0] == 0 else Vector3(side[0] * (w * 0.5 + 0.1), 0, along))
-			p.y = terrain.height(p.x, p.z) - 0.05
+			var ground := terrain.height(p.x, p.z)
+			if ground > xf.origin.y + 0.5:
+				continue  # adossé à une pente : la neige entrerait dans le bâtiment
+			p.y = ground - 0.05
 			var s := rng.randf_range(0.7, 1.15)
-			flora.add("mound", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, 0.32 * s, s * 0.8)), p))
+			flora.add("mound", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s * 0.8)), p))
 
 
 func _collide(shape: Shape3D, xf: Transform3D, ice := false) -> void:

@@ -4,6 +4,7 @@ extends Node3D
 ## plus large jusqu'à l'horizon. Aucune bordure visible.
 
 const HORIZON := 620.0
+const SECTORS := 241
 const MARGIN := 30.0  ## zone solide au-delà de la limite de jeu
 
 var water_level := -1000.0
@@ -34,7 +35,7 @@ func setup(data: Dictionary, seed_: int) -> void:
 	_wobble.fractal_octaves = 2
 	_ridges.frequency = 0.0042
 	_ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
-	_ridges.fractal_octaves = 5
+	_ridges.fractal_octaves = 4
 	_ridges.fractal_gain = 0.42
 	_ridges.domain_warp_enabled = true
 	_ridges.domain_warp_amplitude = 38.0
@@ -169,29 +170,28 @@ static func grid_lines(inner: int, step: float, growth: float) -> PackedFloat32A
 
 func build(body: StaticBody3D) -> void:
 	var inner := ceili(maxf(half.x, half.y) + MARGIN)
-	var lines := grid_lines(inner, 1.0, 1.075)
-	var count := lines.size()
-	var rows: Array[PackedVector3Array] = []
-	rows.resize(count)
-	# le calcul des hauteurs est réparti sur tous les cœurs du processeur
-	var work := func(j: int) -> void:
-		var row := PackedVector3Array()
-		row.resize(count)
-		for i in count:
-			row[i] = sample(lines[i], lines[j])
-		rows[j] = row
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, count, -1, true))
-
+	var n := inner * 2 + 1
+	var near := _sample_all(n, n, func(i: int, j: int) -> Vector2: return Vector2(i - inner, j - inner))
 	if DisplayServer.get_name() != "headless":
-		_build_mesh(lines, rows)
+		_build_mesh(near, func(i: int, j: int) -> Vector2: return Vector2(i - inner, j - inner))
+		# au loin, des anneaux : mailles régulières dans toutes les directions
+		var rings := PackedFloat32Array([inner * 0.97])
+		while rings[-1] < HORIZON * 1.35:
+			rings.append(rings[-1] * 1.045 + 1.0)
+		var polar := func(i: int, j: int) -> Vector2: return Vector2.from_angle(-TAU * i / (SECTORS - 1)) * rings[j]
+		var far := _sample_all(SECTORS, rings.size(), polar)
+		for j in rings.size():
+			for i in SECTORS:
+				var p: Vector2 = polar.call(i, j)
+				if maxf(absf(p.x), absf(p.y)) < inner:
+					far[j][i].x -= 0.8  # glissé sous la grille fine
+		_build_mesh(far, polar)
 
-	var first := lines.find(float(-inner + 1))
-	var n := (inner - 1) * 2 + 1
 	var heights := PackedFloat32Array()
 	heights.resize(n * n)
 	for j in n:
 		for i in n:
-			heights[j * n + i] = rows[first + j][first + i].x
+			heights[j * n + i] = near[j][i].x
 	var shape := HeightMapShape3D.new()
 	shape.map_width = n
 	shape.map_depth = n
@@ -201,36 +201,51 @@ func build(body: StaticBody3D) -> void:
 	body.add_child(cs)
 
 
-func _build_mesh(lines: PackedFloat32Array, rows: Array[PackedVector3Array]) -> void:
-	var count := lines.size()
+## Relief en chaque nœud d'une grille, calculé sur tous les cœurs du processeur.
+func _sample_all(cols: int, count: int, at: Callable) -> Array[PackedVector3Array]:
+	var rows: Array[PackedVector3Array] = []
+	rows.resize(count)
+	var work := func(j: int) -> void:
+		var row := PackedVector3Array()
+		row.resize(cols)
+		for i in cols:
+			var p: Vector2 = at.call(i, j)
+			row[i] = sample(p.x, p.y)
+		rows[j] = row
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, count, -1, true))
+	return rows
+
+
+func _build_mesh(rows: Array[PackedVector3Array], at: Callable) -> void:
+	var count := rows.size()
+	var cols := rows[0].size()
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
 	var idx := PackedInt32Array()
-	v.resize(count * count)
-	n.resize(count * count)
-	c.resize(count * count)
-	idx.resize((count - 1) * (count - 1) * 6)
+	v.resize(count * cols)
+	n.resize(count * cols)
+	c.resize(count * cols)
+	idx.resize((count - 1) * (cols - 1) * 6)
+	for j in count:
+		for i in cols:
+			var p: Vector2 = at.call(i, j)
+			v[j * cols + i] = Vector3(p.x, rows[j][i].x, p.y)
+			c[j * cols + i] = Color(rows[j][i].y, rows[j][i].z, 0)
 	var k := 0
 	for j in count:
-		var up := rows[maxi(j - 1, 0)]
-		var down := rows[mini(j + 1, count - 1)]
-		var dz := lines[mini(j + 1, count - 1)] - lines[maxi(j - 1, 0)]
-		var row := rows[j]
-		for i in count:
-			var at := j * count + i
-			var l := maxi(i - 1, 0)
-			var r := mini(i + 1, count - 1)
-			v[at] = Vector3(lines[i], row[i].x, lines[j])
-			n[at] = Vector3((row[l].x - row[r].x) / (lines[r] - lines[l]), 1.0, (up[i].x - down[i].x) / dz).normalized()
-			c[at] = Color(row[i].y, row[i].z, 0)
-			if i < count - 1 and j < count - 1:
-				idx[k] = at
-				idx[k + 1] = at + 1
-				idx[k + 2] = at + count
-				idx[k + 3] = at + 1
-				idx[k + 4] = at + count + 1
-				idx[k + 5] = at + count
+		for i in cols:
+			var here := j * cols + i
+			var side := v[j * cols + mini(i + 1, cols - 1)] - v[j * cols + maxi(i - 1, 0)]
+			var along := v[mini(j + 1, count - 1) * cols + i] - v[maxi(j - 1, 0) * cols + i]
+			n[here] = along.cross(side).normalized()
+			if i < cols - 1 and j < count - 1:
+				idx[k] = here
+				idx[k + 1] = here + 1
+				idx[k + 2] = here + cols
+				idx[k + 3] = here + 1
+				idx[k + 4] = here + cols + 1
+				idx[k + 5] = here + cols
 				k += 6
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
