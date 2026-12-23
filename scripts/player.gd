@@ -74,6 +74,7 @@ var label := Label3D.new()
 var _prev := Vector3.ZERO
 var _throw_left := 0.0
 var _slide_left := 0.0
+var _spray := Fx.spray()
 var _air_time := 0.0
 var _jump_buffer := 0.0
 var _net_floor := true
@@ -107,6 +108,7 @@ func _ready() -> void:
 	label.modulate = color.lightened(0.5)
 	label.visibility_range_end = 60.0
 	model.add_child(label)
+	add_child(_spray)
 	model.visible = false
 
 
@@ -181,6 +183,8 @@ func _process(dt: float) -> void:
 	if not alive:
 		return
 	model.global_position = smooth_pos()
+	_spray.emitting = alive and sliding and is_on_floor()
+	_spray.rotation.y = yaw
 	if model.visible:
 		model.rotation.y = yaw
 		model.animate(dt, Vector2(motion.x, motion.z).length(), pitch, grounded(), low, charge)

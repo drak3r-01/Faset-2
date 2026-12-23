@@ -35,7 +35,7 @@ func _ready() -> void:
 			p.rotation.y = PI + 0.5 * (i - 2)
 			for k in 20:
 				p.animate(0.05, [0.0, 8.0, 12.0, 8.0, 0.0][i], 0.0, i != 3, i == 2, 1.0 if i == 4 else 0.0)
-	for i in 24:
+	for i in int(a.get("frames", 12)):
 		m.weather.advance(float(a.t) + i * 0.03)
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

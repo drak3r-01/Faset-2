@@ -54,6 +54,31 @@ func _test_file_checks() -> void:
 		_check(MapFile.check(bad) != "", "refusée : %s" % JSON.stringify(bad))
 
 
+func _ray(map: GameMap, from: Vector3, to: Vector3) -> Dictionary:
+	return map.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, GameMap.WORLD_LAYER))
+
+
+## Rien ne flotte, et chaque escalier ou pont débouche sur un sol dégagé.
+func _test_anchors(map: GameMap) -> void:
+	var bad := 0
+	for foot in map.feet:
+		var p: Vector3 = foot[1]
+		var ground := map.terrain.height(p.x, p.z)
+		if map.terrain.frozen:
+			ground = maxf(ground, map.terrain.water_level)
+		if p.y > ground + 0.02 and _ray(map, p + Vector3(0, 0.05, 0), p - Vector3(0, 0.3, 0)).is_empty():
+			print("    flotte : %s en %s (%.1f m)" % [foot[0], p, p.y - ground])
+			bad += 1
+	for l in map.landings:
+		var p: Vector3 = l[1] + l[2] * 0.9
+		var ground := _ray(map, p + Vector3(0, 0.9, 0), p - Vector3(0, 0.8, 0))
+		var wall := _ray(map, l[1] + Vector3(0, 1.0, 0), l[1] + l[2] * 1.4 + Vector3(0, 1.0, 0))
+		if ground.is_empty() or not wall.is_empty():
+			print("    %s en %s : %s" % [l[0], l[1], "bute sur un mur" if ground else "ne mène nulle part"])
+			bad += 1
+	_check(bad == 0, "%d appuis et %d débouchés contrôlés" % [map.feet.size(), map.landings.size()])
+
+
 func _test_map(index: int, title: String) -> void:
 	print(title)
 	var game := Game.new()
@@ -68,6 +93,8 @@ func _test_map(index: int, title: String) -> void:
 	for p in map.walk_points:
 		low = minf(low, p.y)
 		high = maxf(high, p.y)
+	await get_tree().physics_frame  # les volumes solides sont prêts pour les rayons
+	_test_anchors(map)
 	_check(high - low > 5.0, "plusieurs niveaux (%.1f m de dénivelé)" % (high - low))
 	var from: Vector3 = map.spawns[0].pos
 	for s in map.spawns:

@@ -1,12 +1,17 @@
-// Sol : neige sur le plat, roche dans les pentes, neige tassée sur les chemins (COLOR.r).
+// Sol : neige sur le plat, roche dans les pentes, neige tassée sur les chemins (COLOR.r),
+// pavés à moitié enneigés dans les villages (COLOR.g).
 shader_type spatial;
 
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D snow_n : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_n : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cobble_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cobble_n : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
-uniform vec3 path_color : source_color = vec3(0.66, 0.62, 0.62);
+uniform sampler2D path_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D path_n : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 path_tint : source_color = vec3(0.93, 0.89, 0.9);
 uniform vec3 rock_tint : source_color = vec3(1.0);
 uniform float water_level = -1000.0;
 
@@ -28,12 +33,28 @@ void fragment() {
 	vec4 big = texture(noise_tex, wpos.xz * 0.013);
 	vec4 mid = texture(noise_tex, wpos.xz * 0.09);
 
-	vec2 uv = wpos.xz * 0.22;
-	vec3 col = texture(snow_tex, uv).rgb * mix(vec3(0.84, 0.9, 1.0), vec3(1.0), big.r);
-	vec2 sn = texture(snow_n, uv).xy * 2.0 - 1.0 + (texture(snow_n, uv * 0.23).xy * 2.0 - 1.0) * 1.3;
+	// deux échelles tournées l'une par rapport à l'autre, mélangées par taches : pas de motif répété
+	vec2 uv = wpos.xz * 0.15;
+	vec2 uv2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * wpos.xz * 0.083 + 0.37;
+	float blend = smoothstep(0.35, 0.65, mid.g * 0.4 + big.b * 0.6);
+	vec3 col = mix(texture(snow_tex, uv).rgb, texture(snow_tex, uv2).rgb, blend) * mix(vec3(0.86, 0.91, 1.0), vec3(1.0), big.r);
+	vec2 sn = mix(texture(snow_n, uv).xy, texture(snow_n, uv2).xy, blend) * 2.0 - 1.0;
+	sn += (texture(rock_n, wpos.xz * 0.9).xy * 2.0 - 1.0) * 0.25 * (1.0 - smoothstep(6.0, 25.0, dist));
 
 	float path = COLOR.r * smoothstep(0.15, 0.55, COLOR.r + mid.g - 0.5);
-	col = mix(col, path_color * (0.75 + mid.r * 0.5), path * 0.75);
+	if (COLOR.r > 0.01) {  // neige tassée et traces de pas
+		vec2 p1 = wpos.xz * 0.3;
+		vec2 p2 = uv2 * 2.3;
+		col = mix(col, mix(texture(path_tex, p1).rgb, texture(path_tex, p2).rgb, blend) * path_tint, path);
+		sn = mix(sn, (mix(texture(path_n, p1).xy, texture(path_n, p2).xy, blend) * 2.0 - 1.0) * 2.0, path);
+	}
+
+	float paved = smoothstep(0.32, 0.62, COLOR.g * 0.75 + (mid.r - 0.5) * 1.1 + (big.g - 0.5) * 0.3);
+	if (COLOR.g > 0.01) {
+		vec3 stones = texture(cobble_tex, wpos.xz * 0.26).rgb;
+		col = mix(col, stones, paved * 0.92);
+		sn = mix(sn, (texture(cobble_n, wpos.xz * 0.26).xy * 2.0 - 1.0) * 4.0, paved);
+	}
 
 	// roche en projection à trois axes : pas d'étirement sur les falaises
 	vec3 w = pow(abs(n), vec3(4.0));
@@ -50,14 +71,14 @@ void fragment() {
 	col *= mix(1.0, 0.5, wet);
 
 	ALBEDO = col;
-	ROUGHNESS = mix(0.82, 0.35, wet * 0.8);
+	ROUGHNESS = mix(mix(0.82, 0.5, paved), 0.35, wet * 0.8);
 	SPECULAR = 0.45;
 	// paillettes de neige, seulement de près
 	if (dist < 22.0) {
 		vec2 cell = floor(wpos.xz * 55.0);
 		float h = hash(cell);
 		float glint = step(0.988, h) * pow(max(sin(h * 900.0 + dot(VIEW, vec3(31.0, 47.0, 23.0))), 0.0), 24.0);
-		EMISSION = vec3(0.9, 0.95, 1.0) * glint * 0.9 * (1.0 - cliff) * (1.0 - wet) * (1.0 - dist / 22.0);
+		EMISSION = vec3(0.9, 0.95, 1.0) * glint * 0.9 * (1.0 - cliff) * (1.0 - wet) * (1.0 - paved) * (1.0 - dist / 22.0);
 	}
 	vec2 p = mix(sn * 0.2 * (1.0 - smoothstep(15.0, 60.0, dist) * 0.7), rn * 1.3, cliff);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + vec3(p.x, 0.0, -p.y)), 0.0)).xyz);

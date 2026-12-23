@@ -3,17 +3,22 @@ class_name Mats
 
 ## nom : [texture, répétition par mètre, rugosité, neige déposée, relief, glace]
 const WORLD := {
-	"snow": ["snow", 0.35, 0.85, 1.0, 0.5, 0.0],
+	"snow": ["snow", 0.2, 0.85, 1.0, 0.4, 0.0],
 	"ice": ["ice", 0.22, 0.07, 0.35, 0.18, 1.0],
 	"lake": ["ice", 0.09, 0.04, 0.25, 0.12, 1.0],
-	"wood": ["wood", 0.5, 0.8, 1.0, 0.7, 0.0],
+	"wood": ["wood", 0.55, 0.8, 1.0, 0.7, 0.0],
 	"brick": ["brick", 0.4, 0.85, 1.0, 0.7, 0.0],
-	"stone": ["stone", 0.3, 0.8, 1.0, 0.8, 0.0],
-	"rock": ["rock", 0.2, 0.85, 1.0, 1.1, 0.0],
-	"roof": ["roof", 0.5, 0.75, 1.0, 0.8, 0.0],
+	"stone": ["stone", 0.36, 0.8, 1.0, 0.8, 0.0],
+	"rock": ["rock", 0.17, 0.85, 1.0, 0.8, 0.0],
+	"roof": ["roof", 0.32, 0.75, 1.0, 0.8, 0.0],
+	"plaster": ["plaster", 0.35, 0.9, 1.0, 0.7, 0.0],
+	"metal": ["metal", 0.45, 0.45, 1.0, 0.7, 0.0],
+	"cobble": ["cobble", 0.3, 0.85, 1.0, 0.9, 0.0],
+	"bark": ["bark", 0.8, 0.9, 0.8, 1.0, 0.0],
+	"birch": ["plaster", 1.2, 0.8, 0.7, 0.6, 0.0],
 	"plain": ["", 0.3, 0.75, 1.0, 0.0, 0.0],
 	"clean": ["", 0.3, 0.45, 0.0, 0.0, 0.0],
-	"leaf": ["snow", 0.8, 0.9, 0.7, 0.6, 0.0],
+	"leaf": ["plaster", 0.8, 0.9, 0.7, 0.6, 0.0],
 }
 
 static var _cache := {}
@@ -38,6 +43,7 @@ static func world(id: String) -> Material:
 		sm.set_shader_parameter("snow", d[3])
 		sm.set_shader_parameter("bump", d[4])
 		sm.set_shader_parameter("ice", d[5])
+		sm.set_shader_parameter("lighten", 0.55 if id == "ice" else 0.0)
 		mat = sm
 	_cache[id] = mat
 	return mat

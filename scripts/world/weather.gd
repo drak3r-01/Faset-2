@@ -23,6 +23,8 @@ var _snow: GPUParticles3D
 var _noise := FastNoiseLite.new()
 var _headless := DisplayServer.get_name() == "headless"
 var _tick := 0
+var _flare := Flare.new()
+var _drift: GPUParticles3D
 
 
 func setup(sky: Dictionary, seed_: int) -> void:
@@ -58,8 +60,10 @@ func _ready() -> void:
 	_env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	_env.fog_enabled = true
 	_env.glow_enabled = true
-	_env.glow_intensity = 0.55
-	_env.glow_bloom = 0.04
+	_env.glow_intensity = 0.7
+	_env.glow_bloom = 0.05
+	_env.glow_map = load("res://assets/lens.png")
+	_env.glow_map_strength = 0.45
 	_env.glow_hdr_threshold = 1.15
 	_env.adjustment_enabled = true
 	_env.adjustment_saturation = 1.18
@@ -73,6 +77,7 @@ func _ready() -> void:
 	_sun.light_angular_distance = 0.4
 	_sun.shadow_bias = 0.04
 	add_child(_sun)
+	add_child(_flare)
 	Settings.changed.connect(_apply_quality)
 	_apply_quality()
 	advance(0.0)
@@ -83,19 +88,22 @@ func _apply_quality() -> void:
 	_env.ssao_enabled = q >= Settings.Quality.MEDIUM
 	_env.ssao_intensity = 2.4
 	_env.ssao_radius = 1.4
-	_env.ssil_enabled = q >= Settings.Quality.ULTRA
+	_env.ssil_enabled = q >= Settings.Quality.HIGH
 	_env.ssr_enabled = q >= Settings.Quality.HIGH
 	_env.ssr_max_steps = 48
 	_env.sdfgi_enabled = q >= Settings.Quality.ULTRA
 	_env.sdfgi_energy = 0.8
 	_env.volumetric_fog_enabled = q >= Settings.Quality.MEDIUM
-	_env.volumetric_fog_length = 110.0
+	_env.volumetric_fog_length = 170.0
 	_env.volumetric_fog_detail_spread = 1.6
 	_env.volumetric_fog_anisotropy = 0.55
 	_sun.directional_shadow_max_distance = [45.0, 80.0, 130.0, 180.0][q]
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == Settings.Quality.LOW else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	if _snow:
 		_snow.queue_free()
+		_drift.queue_free()
+	_drift = Fx.spindrift([30, 70, 130, 220][q])
+	add_child(_drift)
 	_snow = Fx.snowfall([700, 1800, 4000, 8000][q])
 	add_child(_snow)
 
@@ -116,6 +124,9 @@ func advance(t: float) -> void:
 	if cam and _snow:
 		# placée au vent et légèrement en avant, pour remplir le champ de vision
 		_snow.global_position = cam.global_position + Vector3(0, 5, 0) - wind * 1.4 - cam.global_basis.z * 8.0
+		_drift.global_position = cam.global_position - cam.global_basis.z * Vector3(12, 0, 12) - wind * 1.2
+	for fire: OmniLight3D in get_tree().get_nodes_in_group("fires"):
+		fire.light_energy = 2.6 + sin(t * 11.0 + fire.position.x) * 0.35 + sin(t * 23.0 + fire.position.z) * 0.25
 	_tick += 1
 	if _tick % 4 == 1:  # la lumière change lentement : inutile de la recalculer à chaque image
 		_light()
@@ -137,7 +148,10 @@ func _light() -> void:
 	_sun.light_color = Color(0.55, 0.7, 1.0) if elevation <= -4.0 else warm
 	var fade := absf(elevation + 4.0) / 3.0  # le soleil s'éteint avant que la lune le remplace
 	_sun.light_energy = lerpf(0.75, 2.5, day) * clampf(fade, 0.0, 1.0) * lerpf(1.0, 0.22, veil)
-	_sun.light_volumetric_fog_energy = lerpf(0.8, 1.6, gold)
+	_sun.light_volumetric_fog_energy = lerpf(1.6, 3.2, gold) * (1.0 - veil * 0.6)
+	_flare.toward = toward
+	_flare.tint = _sun.light_color
+	_flare.strength = lerpf(0.22, 1.0, day) * (1.0 - smoothstep(0.15, 0.6, storm)) * clampf(fade, 0.0, 1.0)
 
 	var top := Color(0.025, 0.05, 0.14).lerp(Color(0.13, 0.36, 0.78), day).lerp(Color(0.2, 0.27, 0.55), gold * 0.75)
 	var horizon := Color(0.08, 0.13, 0.27).lerp(Color(0.63, 0.79, 0.95), day).lerp(Color(1.0, 0.74, 0.6), gold * 0.7)
@@ -155,6 +169,7 @@ func _light() -> void:
 	_sky.set_shader_parameter("t", time)
 
 	_env.ambient_light_color = top.lerp(horizon, 0.5).lerp(Color(0.6, 0.75, 1.0), 0.35)
+	_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.25, 0.95, 0.65), _aurora * night * 0.22 * (1.0 - veil))
 	_env.ambient_light_energy = lerpf(0.75, 0.95, day)
 	_env.fog_light_color = horizon.lerp(grey, 0.35)
 	_env.fog_light_energy = 1.0
@@ -169,3 +184,10 @@ func _light() -> void:
 		_snow.amount_ratio = clampf(storm * 1.25, 0.0, 1.0)
 		var pm: ParticleProcessMaterial = _snow.process_material
 		pm.gravity = wind * 0.32
+		_drift.amount_ratio = clampf(0.25 + storm * 0.9, 0.0, 1.0)
+		pm = _drift.process_material
+		pm.gravity = wind * 1.1
+		var dust: StandardMaterial3D = (_drift.draw_pass_1 as QuadMesh).material
+		dust.albedo_color = Color(horizon.lerp(Color.WHITE, 0.5), lerpf(0.05, 0.16, storm))
+	for mist: Mist in get_tree().get_nodes_in_group("mist"):
+		mist.tint(horizon.lerp(grey, 0.3).lerp(_sun.light_color, 0.12 * day), (0.8 + 0.5 * storm) * clampf(0.4 + _fog * 0.6, 0.0, 1.5))

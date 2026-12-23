@@ -3,7 +3,7 @@ extends Node3D
 ## Relief : une seule surface continue, fine dans la zone de jeu puis de plus en
 ## plus large jusqu'à l'horizon. Aucune bordure visible.
 
-const HORIZON := 480.0
+const HORIZON := 620.0
 const MARGIN := 30.0  ## zone solide au-delà de la limite de jeu
 
 var water_level := -1000.0
@@ -32,9 +32,13 @@ func setup(data: Dictionary, seed_: int) -> void:
 	_bumps.fractal_octaves = 3
 	_wobble.frequency = 0.05
 	_wobble.fractal_octaves = 2
-	_ridges.frequency = 0.0075
+	_ridges.frequency = 0.0042
 	_ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
-	_ridges.fractal_octaves = 4
+	_ridges.fractal_octaves = 5
+	_ridges.fractal_gain = 0.42
+	_ridges.domain_warp_enabled = true
+	_ridges.domain_warp_amplitude = 38.0
+	_ridges.domain_warp_frequency = 0.009
 	for f: Dictionary in t.get("shapes", []):
 		_features.append(_prepare(f))
 	var w: Dictionary = data.get("water", {})
@@ -49,14 +53,15 @@ func outside(x: float, z: float) -> float:
 
 
 func height(x: float, z: float) -> float:
-	return _height(x, z).x
+	return sample(x, z).x
 
 
-## (hauteur, chemin) au point donné.
-func _height(x: float, z: float) -> Vector2:
+## (hauteur, chemin, pavés) au point donné.
+func sample(x: float, z: float) -> Vector3:
 	var p := Vector2(x, z)
 	var h := _bumps.get_noise_2d(x, z) * _bump_height
 	var path := 0.0
+	var paved := 0.0
 	var e := outside(x, z)
 	if e > 4.0:
 		h = _backdrop(h, x, z, e - 4.0)
@@ -90,7 +95,8 @@ func _height(x: float, z: float) -> Vector2:
 			var m := 1.0 - smoothstep(0.0, f.blend, d)
 			h = lerpf(h, level + h * f.keep, m)
 			path = maxf(path * (1.0 - m), m * f.path)
-	return Vector2(h, path)
+			paved = maxf(paved * (1.0 - m), m * f.paved)
+	return Vector3(h, path, paved)
 
 
 func _backdrop(h: float, x: float, z: float, e: float) -> float:
@@ -102,15 +108,18 @@ func _backdrop(h: float, x: float, z: float, e: float) -> float:
 		"valley":  # sommet : le vide tout autour, et d'autres sommets au loin
 			var far := smoothstep(110.0, 330.0, e)
 			return lerpf(h, -45.0 + ridge * 14.0, smoothstep(0.0, 70.0, e)) + far * ridge * _horizon_height * 1.7
-	var rise := smoothstep(0.0, 230.0, e)
-	return h + rise * _horizon_height * (0.15 + ridge * 1.15) + minf(e, 40.0) * 0.18 * (0.4 + ridge)
+	# contreforts boisés, puis deux rangées de sommets de plus en plus hauts
+	var hills := smoothstep(0.0, 90.0, e) * _horizon_height * 0.16
+	var peaks := smoothstep(70.0, 260.0, e) * _horizon_height * pow(ridge, 1.6) * 1.25
+	var far := smoothstep(260.0, 520.0, e) * _horizon_height * (0.25 + ridge * 0.5)
+	return h + hills * (0.6 + ridge * 0.6) + peaks + far
 
 
 func _prepare(f: Dictionary) -> Dictionary:
 	var out := {
 		"y": float(f.get("y", 0.0)), "blend": clampf(float(f.get("blend", 6.0)), 0.1, 80.0),
 		"rough": clampf(float(f.get("rough", 2.0)), 0.0, 10.0), "keep": clampf(float(f.get("keep", 0.25)), 0.0, 1.0),
-		"path": clampf(float(f.get("path", 0.0)), 0.0, 1.0), "radius": clampf(float(f.get("radius", 8.0)), 0.0, 200.0),
+		"path": clampf(float(f.get("path", 0.0)), 0.0, 1.0), "paved": clampf(float(f.get("paved", 0.0)), 0.0, 1.0), "radius": clampf(float(f.get("radius", 8.0)), 0.0, 200.0),
 	}
 	var reach: float = out.blend + out.rough
 	if f.has("points"):
@@ -160,16 +169,16 @@ static func grid_lines(inner: int, step: float, growth: float) -> PackedFloat32A
 
 func build(body: StaticBody3D) -> void:
 	var inner := ceili(maxf(half.x, half.y) + MARGIN)
-	var lines := grid_lines(inner, 1.0, 1.11)
+	var lines := grid_lines(inner, 1.0, 1.075)
 	var count := lines.size()
-	var rows: Array[PackedVector2Array] = []
+	var rows: Array[PackedVector3Array] = []
 	rows.resize(count)
 	# le calcul des hauteurs est réparti sur tous les cœurs du processeur
 	var work := func(j: int) -> void:
-		var row := PackedVector2Array()
+		var row := PackedVector3Array()
 		row.resize(count)
 		for i in count:
-			row[i] = _height(lines[i], lines[j])
+			row[i] = sample(lines[i], lines[j])
 		rows[j] = row
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, count, -1, true))
 
@@ -192,7 +201,7 @@ func build(body: StaticBody3D) -> void:
 	body.add_child(cs)
 
 
-func _build_mesh(lines: PackedFloat32Array, rows: Array[PackedVector2Array]) -> void:
+func _build_mesh(lines: PackedFloat32Array, rows: Array[PackedVector3Array]) -> void:
 	var count := lines.size()
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
@@ -214,7 +223,7 @@ func _build_mesh(lines: PackedFloat32Array, rows: Array[PackedVector2Array]) -> 
 			var r := mini(i + 1, count - 1)
 			v[at] = Vector3(lines[i], row[i].x, lines[j])
 			n[at] = Vector3((row[l].x - row[r].x) / (lines[r] - lines[l]), 1.0, (up[i].x - down[i].x) / dz).normalized()
-			c[at] = Color(row[i].y, 0, 0)
+			c[at] = Color(row[i].y, row[i].z, 0)
 			if i < count - 1 and j < count - 1:
 				idx[k] = at
 				idx[k + 1] = at + 1
@@ -233,7 +242,7 @@ func _build_mesh(lines: PackedFloat32Array, rows: Array[PackedVector2Array]) -> 
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/terrain.gdshader")
-	for id: String in ["snow", "rock"]:
+	for id: String in ["snow", "path", "rock", "cobble"]:
 		mat.set_shader_parameter(id + "_tex", load("res://assets/%s.png" % id))
 		mat.set_shader_parameter(id + "_n", load("res://assets/%s_n.png" % id))
 	mat.set_shader_parameter("noise_tex", load("res://assets/noise.png"))

@@ -167,3 +167,58 @@ static func snowfall(amount: int) -> GPUParticles3D:
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.visibility_aabb = AABB(Vector3(-60, -40, -60), Vector3(120, 70, 120))
 	return p
+
+
+## Neige soulevée par le vent, au ras du sol.
+static func spindrift(amount: int) -> GPUParticles3D:
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(28, 2.5, 28)
+	pm.spread = 180.0
+	pm.initial_velocity_max = 0.6
+	pm.gravity = Vector3.ZERO
+	pm.angle_max = 360.0
+	pm.scale_min = 0.6
+	pm.scale_max = 2.0
+	pm.alpha_curve = _curve([Vector2(0, 0), Vector2(0.35, 1), Vector2(1, 0)])
+	var p := GPUParticles3D.new()
+	p.process_material = pm
+	p.draw_pass_1 = _quad(3.4, Color(1, 1, 1, 0.1))
+	var m: StandardMaterial3D = (p.draw_pass_1 as QuadMesh).material
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.proximity_fade_enabled = true
+	m.proximity_fade_distance = 1.2
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 1.5
+	m.distance_fade_max_distance = 6.0
+	p.amount = amount
+	p.lifetime = 3.0
+	p.preprocess = 3.0
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-60, -20, -60), Vector3(120, 40, 120))
+	return p
+
+
+## Gerbe de neige des glissades, attachée au joueur.
+static func spray() -> GPUParticles3D:
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0.8)
+	pm.spread = 35.0
+	pm.initial_velocity_min = 1.5
+	pm.initial_velocity_max = 4.5
+	pm.gravity = Vector3(0, -9, 0)
+	pm.scale_min = 0.4
+	pm.scale_max = 1.6
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(0.35, 0.05, 0.3)
+	pm.alpha_curve = _curve([Vector2(0, 0.8), Vector2(1, 0)])
+	var p := GPUParticles3D.new()
+	p.process_material = pm
+	p.draw_pass_1 = _quad(0.22, Color(0.97, 0.99, 1.0, 0.9))
+	p.amount = 40
+	p.lifetime = 0.7
+	p.emitting = false
+	p.local_coords = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-6, -3, -6), Vector3(12, 8, 12))
+	return p
