@@ -39,7 +39,8 @@ Godot **4.7.2**, sans aucune scène à éditer : tout est construit par les scri
 | `scripts/world/` | Relief, objets, météo, effets |
 | `shaders/` | Eau, ciel, sol, décor |
 | `maps/` | Les maps |
-| `assets/` | Textures et sons, générés par `tools/make_assets.py` |
+| `art/` | Textures peintes d'origine |
+| `assets/` | Textures et sons du jeu, fabriqués par `tools/make_assets.py` |
 | `tests/` | Tests et captures d'écran |
 
 ```sh

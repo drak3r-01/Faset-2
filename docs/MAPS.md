@@ -34,7 +34,8 @@ Si une map n'apparaît pas, lance le jeu depuis un terminal : l'erreur s'affiche
 | `bumps` | Hauteur des petites bosses naturelles |
 | `horizon` | `"mountains"`, `"valley"` (sommet au-dessus du vide) ou `"sea"` |
 | `horizon_height` | Hauteur des montagnes au loin |
-| `forest` | Densité de la forêt autour, de 0 à 2 |
+| `forest`, `plants` | Densité de la forêt autour et des plantes dans la map, de 0 à 2 |
+| `hamlets` | Nombre de chalets isolés dans le décor autour |
 | `shapes` | Liste de formes, appliquées dans l'ordre |
 
 Une forme amène le sol à la hauteur `y` :
@@ -42,7 +43,7 @@ Une forme amène le sol à la hauteur `y` :
 - **Colline, plateau ou creux** : `pos` avec `radius`, ou `pos` avec `size` et `rot`.
 - **Chemin, rampe ou rivière** : `points` (liste de `[x, y, z]`) avec `width`.
 
-Options : `blend` (largeur de la pente ; compte au moins 1,5 fois le dénivelé pour qu'on puisse la monter), `rough` (bord irrégulier), `keep` (part des bosses conservée, 0 = lisse), `path` (aspect de neige tassée, de 0 à 1).
+Options : `blend` (largeur de la pente ; compte au moins 1,5 fois le dénivelé pour qu'on puisse la monter), `rough` (bord irrégulier), `keep` (part des bosses conservée, 0 = lisse), `path` (neige tassée, de 0 à 1), `paved` (pavés enneigés, de 0 à 1).
 
 ## Ciel et météo : `sky`
 
@@ -61,29 +62,57 @@ Options : `blend` (largeur de la pente ; compte au moins 1,5 fois le dénivelé 
 
 ## Objets : `objects`
 
+### Bâtiments et passages
+
 | `type` | Réglages |
 |---|---|
-| `box` | `pos`, `size` [l, h, p], `mat`, `rot`, `color` |
-| `cylinder` | `pos`, `radius`, `height`, `mat` |
+| `house` | Maison où l'on entre : `size` [largeur, hauteur d'un étage, profondeur], `floors` (1 ou 2, escalier intérieur compris), `doors` et `doors_up` (côtés des portes, par exemple `"sn"`), `balcony`, `mat`, `roof` (`"flat"`), `color`, `roof_color`, `chimney`, `lights` |
+| `cabin` | `pos`, `size`, `rot`, `open` (on peut entrer), `color`, `roof_color` |
+| `church` | Église traversante et son clocher |
+| `tunnel` | `from`, `to`, `width`, `height`, `top` (altitude du dessus, praticable). À poser dans une tranchée faite avec une forme `points` |
 | `bridge` | `from`, `to`, `width`, `mat`, `rails` |
-| `stairs` | `from` (bas), `to` (haut), `width`, `mat` |
-| `platform` | `pos`, `size`, `height`, `mat`, `open` : côtés sans rambarde parmi `n` `s` `e` `o` |
-| `wall` | Rempart : `from`, `to`, `top` (altitude du dessus), `thick`, `gate` (largeur du passage), `gate_top` |
+| `stairs` | `from` (bas), `to` (haut), `width`, `mat`, `rails` |
+| `platform` | `pos`, `size`, `height`, `mat`, `rails`, `open` : côtés sans rambarde |
+| `wall` | Rempart : `from`, `to`, `top` (altitude du dessus), `thick`, `gate` (largeur du passage), `gate_top`, `crenels` |
 | `tower` | `pos`, `radius`, `height`, `roof`, `roof_color` |
-| `cabin` | `pos`, `size`, `rot`, `open` (on peut entrer), `color`, `roof_color`, `chimney`, `lights` |
-| `igloo` | `pos`, `radius`, `rot` |
-| `fence` | `from`, `to` |
-| `pine`, `bigtree`, `crystal`, `snowman`, `gift`, `candy` | `pos`, `scale`, `rot` |
-| `rock` | `pos`, `radius`, `height`, `mat` (`"ice"` pour un iceberg) |
-| `floe` | Plaque de glace flottante : `pos`, `radius`, `top` |
-| `lamp`, `campfire` | `pos` |
-| `lights` | Guirlande : `from`, `to`, `dy` (hauteur), `sag` |
-| `crate` | `pos`, `size_m`, `rot` |
-| `cable` | Télésiège : `from`, `to`, `pylons`, `height` |
-| `banner` | `pos`, `height`, `color` (et `color2` pour la copie en miroir) |
+| `arch` | `pos`, `width`, `height`, `mat` |
+| `ship` | Navire de 22 m : pont accessible par le milieu (deux côtés) et par la poupe, passage sous le pont |
+| `cable` | Télésiège avec ses deux gares : `from`, `to`, `pylons`, `height` |
+| `container` | `length`, `open` (traversable), `color` |
+| `radar`, `antenna`, `crane`, `igloo` | `pos`, `radius` ou `height`, `rot` |
+| `ruin`, `fence` | `from`, `to`, `height` |
+| `box`, `cylinder` | Formes simples : `size` ou `radius` et `height`, `mat` |
 
-Matières (`mat`) : `wood`, `stone`, `brick`, `rock`, `ice`, `snow`, `roof`, `plain`, `clean`, `glow`.
+Les côtés s'écrivent `n`, `s`, `e`, `o`, dans le repère de l'objet avant rotation (`s` est la façade).
+
+### Nature
+
+| `type` | Réglages |
+|---|---|
+| `pine`, `birch`, `bush`, `stump`, `crystal` | `pos`, `scale` |
+| `rock` | `pos`, `radius`, `height`, `mat` (`"ice"` pour un bloc de glace) |
+| `cliff` | Muraille de rochers : `from`, `to`, `height`, `thick`, `mat` |
+| `logs` | `pos`, `length` |
+| `floe` | Plaque de glace flottante : `pos`, `radius`, `top` |
+
+### Petit décor et couverts
+
+`crate` (`size_m`), `barrel` (`mat`: `"metal"`), `hay`, `sled`, `stall`, `table`, `bench`, `fountain`, `well`, `train`, `tent`, `snowmobile`, `skis`, `signpost`, `nutcracker`, `snowman`, `bigtree`, `gift`, `candy`, `lamp`, `campfire`, `banner` : `pos`, `rot`, et selon les cas `scale`, `color`, `height`. En miroir, `color2` donne la couleur de la copie.
+
+`lights` (guirlande) et `bunting` (fanions) : `from`, `to`, `dy` (hauteur).
+
+Matières (`mat`) : `wood`, `plaster`, `brick`, `stone`, `rock`, `metal`, `cobble`, `ice`, `snow`, `roof`, `plain`, `clean`, `glow`.
+
+## Quelques règles de level design
+
+Ce sont celles des cinq maps du jeu :
+
+- **Trois couloirs** entre les équipes, de hauteurs différentes, reliés au moins à trois endroits.
+- **Une position forte au centre**, avec trois accès ou plus pour qu'on ne puisse pas s'y enfermer.
+- **Un couvert tous les 6 à 8 m**, et pas de ligne de tir de plus de 35 m.
+- **Jamais de cul-de-sac** : chaque escalier, pont ou maison a une sortie.
+- **Un grand repère visible de partout** (clocher, mât, antenne) pour s'orienter.
 
 ## Vérifier sa map
 
-Depuis le dépôt, une fois la map copiée dans `maps/` : `godot --headless res://tests/run.tscn`. Des bots y jouent une minute, et le test signale les points d'apparition isolés.
+Depuis le dépôt, une fois la map copiée dans `maps/` : `godot --headless res://tests/run.tscn`. Des bots y jouent une minute, et le test signale les points d'apparition isolés, les objets qui flottent et les escaliers qui ne mènent nulle part.

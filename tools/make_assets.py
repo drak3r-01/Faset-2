@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Génère toutes les textures et tous les sons du jeu (numpy + pillow).
+"""Fabrique toutes les textures et tous les sons du jeu (numpy + pillow).
+
+Les images peintes de art/ sont mises au format du jeu, le reste est généré.
 
 Usage : python3 tools/make_assets.py
 Textures : RGB = couleur. Fichier *_n : normale (vert vers le haut).
@@ -8,9 +10,10 @@ import wave
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
-OUT = Path(__file__).resolve().parent.parent / "assets"
+ROOT = Path(__file__).resolve().parent.parent
+OUT, ART = ROOT / "assets", ROOT / "art"
 N = 512
 rng = np.random.default_rng(7)
 Y, X = np.mgrid[0:N, 0:N] / N
@@ -62,50 +65,53 @@ def bricks(rows, cols, gap):
     return np.clip(edge / gap, 0, 1), tone
 
 
+def painted():
+    """Textures peintes de art/ : raccord des bords et relief déduit de l'image."""
+    # nom : force du relief, hauteur donnée à la neige dessinée (creux des pierres, dessus du toit)
+    for name, (strength, snow_h) in {"snow": (5, None), "path": (7, None), "rock": (6, None), "ice": (2, None),
+                                     "wood": (6, 0.5), "stone": (8, 0.25), "bark": (8, 0.2), "roof": (7, None)}.items():
+        a = np.asarray(Image.open(ART / f"{name}.jpg").convert("RGB"), float)
+        for axis in (0, 1):  # l'écart entre deux bords opposés est réparti sur 48 pixels
+            a = np.moveaxis(a, axis, 0).copy()
+            gap = (a[0] - a[-1]) / 2
+            fade = (1 - np.arange(48) / 48)[:, None, None] ** 2
+            a[:48] -= gap * fade
+            a[-48:] += gap * fade[::-1]
+            a = np.moveaxis(a, 0, axis)
+        lum = a.mean(-1) / 255
+        h = lum
+        if snow_h is not None:
+            snow = np.clip((lum - 0.6) / 0.15, 0, 1) * np.clip((a[..., 2] - a[..., 0]) / 12 + 1, 0, 1)
+            h = lum * (1 - snow) + snow_h * snow
+            if name == "wood":  # les mêmes planches à l'abri, joints sombres à la place de la neige
+                bare = np.asarray(Image.fromarray(np.uint8(np.clip(a[..., 2] - a[..., 0] + 40, 0, 40) * 6)).filter(
+                    ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1)), float)[..., None] / 240
+                save("floor", a * (1 - bare) + np.array([74, 50, 38]) * bare, lum * (1 - bare[..., 0]), strength)
+        tiled = Image.fromarray(np.uint8(np.pad(h, 8, "wrap") * 255)).filter(ImageFilter.GaussianBlur(1.6))
+        save(name, a, np.asarray(tiled, float)[8:-8, 8:-8] / 255, strength)
+
+
 def textures():
-    h = noise(2.2) * 0.7 + noise(0.6, 20) * 0.3
-    save("snow", ramp(h, (214, 226, 242), (240, 246, 253), (255, 255, 255)), h, 7)
-
-    e, _ = voronoi(14)
-    warp = noise(2.0)
-    crack = np.clip(1 - np.abs(e + (warp - 0.5) * 0.05) / 0.006, 0, 1)
-    h = noise(2.4)
-    save("ice", ramp(h, (88, 156, 204), (142, 203, 232), (196, 232, 246)) + crack[..., None] * 60,
-         h * 0.4 - crack * 0.25, 5)
-
-    k = 6
-    row = np.floor(X * k).astype(int)
-    fx = (X * k) % 1
-    grain = noise(1.8)
-    stretched = np.repeat(grain[::16, :], 16, 0)
-    stretched = (stretched + np.roll(stretched, 5, 0) + np.roll(stretched, 10, 0)) / 3
-    gap = np.clip(np.minimum(fx, 1 - fx) / 0.05, 0, 1)
-    tone = rng.random(k)[row]
-    h = gap * 0.8 + stretched * 0.35
-    rgb = ramp(stretched * 0.6 + tone * 0.4, (104, 66, 42), (150, 98, 60), (188, 130, 82))
-    save("wood", rgb * (0.45 + 0.55 * gap)[..., None], h, 9)
-
+    painted()
     e, tone = bricks(10, 5, 0.008)
     n = noise(1.4)
     rgb = ramp(tone * 0.7 + n * 0.3, (134, 58, 48), (172, 80, 62), (198, 104, 78))
     save("brick", rgb * e[..., None] + np.array([196, 188, 182]) * (1 - e)[..., None], e * 0.9 + n * 0.3, 7)
 
-    e, cell = voronoi(30)
-    m = np.clip(e / 0.018, 0, 1)
-    n = noise(1.6)
-    tone = rng.random(30)[cell]
-    rgb = ramp(tone * 0.5 + n * 0.5, (92, 100, 118), (130, 138, 154), (166, 174, 188))
-    save("stone", rgb * (0.5 + 0.5 * m)[..., None], m * 0.8 + n * 0.4, 8)
-
-    # roche : couches de bruit, sans maçonnerie
-    n = noise(2.0)
-    r = 1 - np.abs(noise(2.2) - 0.5) * 2
-    save("rock", ramp(n * 0.6 + r * 0.4, (70, 76, 92), (112, 118, 134), (156, 162, 176)), n + r * 0.6, 10)
-
-    e, tone = bricks(12, 8, 0.01)
-    fy = (Y * 12) % 1
-    rgb = ramp(tone, (108, 44, 44), (138, 56, 52), (158, 74, 62))
-    save("roof", rgb * (0.55 + 0.45 * e)[..., None], fy * 0.8 + e * 0.3, 7)
+    # crépi des façades, tôle ondulée des conteneurs, pavés enneigés
+    n, f = noise(2.0), noise(0.7, 24)
+    save("plaster", ramp(n * 0.6 + f * 0.4, (206, 196, 180), (232, 224, 210), (248, 243, 232)), n * 0.3 + f * 0.5, 5)
+    wave_ = 0.5 + 0.5 * np.sin(X * 2 * np.pi * 8)
+    rust = np.clip((noise(2.0) - 0.88) * 7, 0, 1)[..., None]
+    rgb = ramp(noise(1.6) * 0.5 + wave_ * 0.3, (176, 180, 186), (214, 218, 222), (240, 242, 245))
+    save("metal", rgb * (1 - rust) + np.array([128, 78, 52]) * rust, wave_ * 1.6 + noise(1.0) * 0.1, 9)
+    e, cell = voronoi(70)
+    m = np.clip(e / 0.02, 0, 1) ** 0.6
+    tone = rng.random(70)[cell]
+    n = noise(1.5)
+    rgb = ramp(tone * 0.6 + n * 0.4, (104, 100, 104), (142, 136, 136), (178, 170, 166))
+    save("cobble", rgb * m[..., None] + np.array([226, 234, 244]) * (1 - m)[..., None], m + n * 0.25, 8)
+    foliage()
 
     # bruit pour l'eau, les nuages et le vent : deux échelles + une normale de vagues
     a, b = noise(1.8, 2), noise(1.6, 4)
@@ -130,6 +136,120 @@ def textures():
     a = np.clip(1 - r, 0, 1) ** 1.6
     img = np.dstack([np.full((256, 256), 255)] * 3 + [a * 255])
     Image.fromarray(np.uint8(img)).resize((64, 64), Image.LANCZOS).save(OUT / "flake.png")
+
+
+def bleed(img):
+    """Étend la couleur sous les zones transparentes : pas de liseré sombre au loin."""
+    a = np.asarray(img, float)
+    rgb, w = a[..., :3] * a[..., 3:] / 255, a[..., 3:] / 255
+    out, seen = rgb.copy(), w.copy()
+    for r in (2, 6, 20, 60):
+        blur = lambda z: np.asarray(Image.fromarray(np.uint8(z)).filter(ImageFilter.BoxBlur(r)), float)
+        bw = blur(w[..., 0] * 255)[..., None] / 255
+        bc = np.dstack([blur(rgb[..., i]) for i in range(3)])
+        miss = seen < 0.02
+        out = np.where(miss, bc / np.maximum(bw, 1e-4), out)
+        seen = np.where(miss, bw, seen)
+    out = np.where(w > 0.02, a[..., :3], np.clip(out, 0, 255))
+    return Image.fromarray(np.uint8(np.dstack([out, a[..., 3]])))
+
+
+def foliage():
+    """Cartes de végétation : branche de sapin enneigée (base en bas), herbe, houx."""
+    S = 1024
+    img = Image.new("RGBA", (S, S))
+    d = ImageDraw.Draw(img)
+
+    def needles(x0, y0, x1, y1, n, length, snowy):
+        dx, dy = x1 - x0, y1 - y0
+        ln = np.hypot(dx, dy)
+        ux, uy = dx / ln, dy / ln
+        for i in range(n):
+            k = rng.random()
+            side = 1 if rng.random() < 0.5 else -1
+            ang = side * rng.uniform(0.45, 1.0)
+            c, s_ = np.cos(ang), np.sin(ang)
+            nx, ny = ux * c - uy * s_, ux * s_ + uy * c
+            l = length * rng.uniform(0.6, 1.1) * (1 - 0.35 * k)
+            px, py = x0 + dx * k, y0 + dy * k
+            g = rng.uniform(0.65, 1.15)
+            col = (int(46 * g), int(96 * g), int(66 * g), 255)
+            if rng.random() < snowy:
+                w = int(rng.uniform(205, 250))
+                col = (w - 8, w - 3, 255, 255)
+            d.line([(px, py), (px + nx * l, py + ny * l)], fill=col, width=int(rng.uniform(3, 6)))
+
+    def snow_on(x0, y0, x1, y1, r):
+        """Neige en paquets irréguliers posés sur un rameau, ombrée dessous."""
+        n = max(int(np.hypot(x1 - x0, y1 - y0) / (r * 0.75)), 1)
+        blobs = [(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, r * rng.uniform(0.5, 1.15) * (1 - 0.45 * k))
+                 for k in (np.arange(n) + rng.random(n) * 0.6) / n if rng.random() < 0.72]
+        for dy, col in ((9, (158, 186, 224, 255)), (0, (240, 246, 255, 255))):
+            for x, y, q in blobs:
+                d.ellipse([x - q, y - q * 0.8 + dy, x + q, y + q * 0.8 + dy], fill=col)
+
+    twigs = []
+    for i in range(10):
+        k = i / 10
+        y = S - 60 - k * (S - 190)
+        reach = S * 0.45 * (1 - k) ** 0.8 * min(1, 0.55 + k * 2.5) + 45
+        for side in (-1, 1):
+            r = reach * rng.uniform(0.88, 1.08)
+            end = (S / 2 + side * r, y - r * rng.uniform(0.5, 0.72))
+            twigs.append((S / 2, y, *end))
+            for q in (0.35, 0.6, 0.82):  # ramilles
+                bx, by = S / 2 + (end[0] - S / 2) * q, y + (end[1] - y) * q
+                l = r * 0.3 * (1.15 - q)
+                twigs.append((bx, by, bx + side * l * 0.35, by - l))
+                twigs.append((bx, by, bx + side * l, by + l * 0.12))
+    d.line([(S / 2, S), (S / 2, 60)], fill=(84, 62, 48, 255), width=16)
+    for t in twigs:
+        d.line([t[:2], t[2:]], fill=(84, 62, 48, 255), width=7)
+        needles(*t, int(np.hypot(t[2] - t[0], t[3] - t[1]) * 0.8), 44, 0.05)
+    needles(S / 2, S, S / 2, 40, 520, 56, 0.05)
+    for t in twigs:
+        snow_on(*t, 19)
+    snow_on(S / 2, S - 30, S / 2, 70, 27)
+    bleed(img).resize((512, 512), Image.LANCZOS).save(OUT / "branch.png")
+
+    img = Image.new("RGBA", (S, S))
+    d = ImageDraw.Draw(img)
+    for i in range(150):
+        x = rng.normal(S / 2, S * 0.13)
+        lean, h = rng.normal(0, 0.28) + (x - S / 2) / S * 1.2, rng.uniform(0.4, 0.97) * S
+        g = rng.uniform(0.75, 1.1)
+        base = np.array([[176, 150, 96], [150, 132, 90], [196, 176, 128]][rng.integers(3)]) * g
+        pts = [(x + lean * h * (t ** 1.8), S - h * t) for t in np.linspace(0, 1, 9)]
+        for a, b, w in zip(pts, pts[1:], np.linspace(11, 3, 8)):
+            t = 1 - a[1] / S
+            c = base * (1 - t * 0.5) + np.array([236, 243, 255]) * t * 0.5  # givre au bout
+            d.line([a, b], fill=(*np.uint8(np.clip(c, 0, 255)).tolist(), 255), width=int(w))
+    bleed(img).resize((256, 256), Image.LANCZOS).save(OUT / "grass.png")
+
+    img = Image.new("RGBA", (S, S))
+    d = ImageDraw.Draw(img)
+    for i in range(170):
+        r, q = S * 0.44 * rng.random() ** 0.5, rng.random() * 2 * np.pi
+        x, y, a, l = S / 2 + r * np.cos(q), S / 2 + r * np.sin(q), rng.random() * 2 * np.pi, rng.uniform(55, 95)
+        g = rng.uniform(0.6, 1.15)
+        col = (int(36 * g), int(92 * g), int(58 * g), 255) if rng.random() < 0.72 else (232, 240, 252, 255)
+        ca, sa = np.cos(a), np.sin(a)
+        shape = [(0, -1), (0.25, -0.55), (0.42, -0.5), (0.24, -0.1), (0.44, 0.1), (0.2, 0.45), (0, 1),
+                 (-0.2, 0.45), (-0.44, 0.1), (-0.24, -0.1), (-0.42, -0.5), (-0.25, -0.55)]
+        d.polygon([(x + (u * ca - v * sa) * l * 0.62, y + (u * sa + v * ca) * l * 0.62) for u, v in shape], fill=col)
+    for i in range(26):
+        x, y = S / 2 + rng.normal(0, S * 0.17, 2)
+        d.ellipse([x - 17, y - 17, x + 17, y + 17], fill=(214, 40, 46, 255))
+        d.ellipse([x - 9, y - 11, x - 1, y - 3], fill=(255, 170, 160, 255))
+    bleed(img).resize((512, 512), Image.LANCZOS).save(OUT / "holly.png")
+
+    # voile de givre et poussières pour les halos de lumière (saletés d'objectif)
+    img = Image.new("L", (512, 288))
+    d = ImageDraw.Draw(img)
+    for i in range(110):
+        x, y, r = rng.random() * 512, rng.random() * 288, rng.uniform(2, 26)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=int(rng.uniform(25, 120)))
+    img.filter(ImageFilter.GaussianBlur(2.5)).convert("RGB").save(OUT / "lens.png")
 
 
 # -------------------------------------------------------------------- sons

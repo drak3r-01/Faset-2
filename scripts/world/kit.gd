@@ -102,6 +102,41 @@ func lathe(mat: String, xf: Transform3D, profile: PackedVector2Array, sides := 8
 	return v
 
 
+## Peau facettée tendue entre des anneaux superposés, de bas en haut.
+func skin(mat: String, xf: Transform3D, rings: Array[PackedVector3Array], color := Color.WHITE) -> PackedVector3Array:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var sides := rings[0].size()
+	var closed: Array[PackedVector3Array] = [PackedVector3Array()]
+	closed[0].resize(sides)
+	closed[0].fill(_middle(rings[0]))  # le dessous est toujours fermé
+	closed.append_array(rings)
+	var tip := PackedVector3Array()
+	tip.resize(sides)
+	tip.fill(_middle(rings[-1]))
+	closed.append(tip)
+	for k in closed.size() - 1:
+		for s in sides:
+			var s2 := (s + 1) % sides
+			for t: Array in [[closed[k][s], closed[k][s2], closed[k + 1][s2]], [closed[k][s], closed[k + 1][s2], closed[k + 1][s]]]:
+				var flat: Vector3 = (t[2] - t[0]).cross(t[1] - t[0])
+				if flat.length_squared() < 1e-8:
+					continue
+				flat = flat.normalized()
+				for p: Vector3 in t:  # arêtes à peine adoucies
+					v.append(p)
+					n.append((flat + Vector3(p.x, 0.0, p.z).normalized() * 0.3).normalized())
+	add(mat, xf, v, n, color)
+	return v
+
+
+static func _middle(ring: PackedVector3Array) -> Vector3:
+	var sum := Vector3.ZERO
+	for p in ring:
+		sum += p
+	return sum / ring.size()
+
+
 func add(mat: String, xf: Transform3D, v: PackedVector3Array, n: PackedVector3Array, color: Color) -> void:
 	var key := "%s|%d|%d" % [mat, floori(xf.origin.x / CHUNK), floori(xf.origin.z / CHUNK)]
 	var b: Buffer = _buffers.get(key)
