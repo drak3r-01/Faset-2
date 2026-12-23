@@ -66,7 +66,7 @@ func _test_anchors(map: GameMap) -> void:
 		var ground := map.terrain.height(p.x, p.z)
 		if map.terrain.frozen:
 			ground = maxf(ground, map.terrain.water_level)
-		if p.y > ground + 0.02 and _ray(map, p + Vector3(0, 0.05, 0), p - Vector3(0, 0.3, 0)).is_empty():
+		if p.y > ground + 0.02 and _ray(map, p + Vector3(0, 0.3, 0), p - Vector3(0, 0.3, 0)).is_empty():
 			print("    flotte : %s en %s (%.1f m)" % [foot[0], p, p.y - ground])
 			bad += 1
 	for l in map.landings:

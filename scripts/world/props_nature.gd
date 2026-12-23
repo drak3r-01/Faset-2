@@ -110,7 +110,7 @@ func _crystal(o: Dictionary) -> void:
 
 
 func _logs(o: Dictionary) -> void:
-	var xf := _frame(o)
+	var xf := _laid(o, 1.6, 3.0)
 	var length := _num(o, "length", 3.4, 0.5, 12.0)
 	var y := 0.0
 	for row: Array in [[-0.62, 0.0, 0.62], [-0.31, 0.31], [0.0]]:

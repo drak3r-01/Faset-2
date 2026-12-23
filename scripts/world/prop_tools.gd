@@ -34,6 +34,26 @@ func _frame(o: Dictionary) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(_num(o, "rot", 0.0, -3600, 3600))), _point(o.get("pos"), _num(o, "dy", 0.0, -100, 100)))
 
 
+## Repère d'un objet posé : incliné selon la pente, pour qu'aucun côté ne flotte.
+## `w` et `d` : emprise au sol, dont les quatre coins sont contrôlés par les tests.
+func _laid(o: Dictionary, w: float, d: float) -> Transform3D:
+	var xf := _frame(o)
+	var p := xf.origin
+	if absf(p.y - terrain.height(p.x, p.z)) < 0.05:
+		var side := xf.basis.x * maxf(w, 1.0) * 0.5
+		var front := xf.basis.z * maxf(d, 1.0) * 0.5
+		var ends: Array[Vector3] = []
+		for q: Vector3 in [p - side, p + side, p - front, p + front]:
+			ends.append(Vector3(q.x, terrain.height(q.x, q.z), q.z))
+		var x := (ends[1] - ends[0]).normalized()
+		var up := (ends[3] - ends[2]).cross(x).normalized()
+		xf = Transform3D(Basis(x, up, x.cross(up)), Vector3(p.x, minf(p.y, (ends[0].y + ends[1].y + ends[2].y + ends[3].y) * 0.25), p.z))
+	for x: float in [-0.5, 0.5]:
+		for z: float in [-0.5, 0.5]:
+			_foot(xf, x * w, -0.15, z * d)
+	return xf
+
+
 func _num(o: Dictionary, key: String, fallback: float, lo := 0.05, hi := 100.0) -> float:
 	var v: Variant = o.get(key, fallback)
 	return clampf(v, lo, hi) if v is float or v is int else fallback

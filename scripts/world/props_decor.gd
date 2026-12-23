@@ -5,7 +5,7 @@ extends PropsNature
 
 func _crate(o: Dictionary) -> void:
 	var s := _num(o, "size_m", 1.2)
-	var xf := _frame(o)
+	var xf := _laid(o, 1.1, 1.1)
 	_solid_box("wood", _at(xf, 0, s * 0.5, 0), Vector3.ONE * s, Color(1.1, 1.0, 0.9))
 	for x: float in [-1, 1]:
 		for y: float in [0.06, 0.94]:
@@ -146,7 +146,7 @@ func _banner(o: Dictionary) -> void:
 
 
 func _barrel(o: Dictionary) -> void:
-	var xf := _frame(o)
+	var xf := _laid(o, 0.6, 0.6)
 	var metal := str(o.get("mat", "")) == "metal"
 	var c := _color(o, Color("3f7fc4") if metal else Color.WHITE)
 	kit.lathe("clean" if metal else "wood", xf, PackedVector2Array([Vector2(0.33, -0.1), Vector2(0.33 if metal else 0.4, 0.5), Vector2(0.33, 1.0), Vector2(0, 1.0)]), 12, c, true)
@@ -157,7 +157,7 @@ func _barrel(o: Dictionary) -> void:
 
 
 func _bench(o: Dictionary) -> void:
-	var xf := _frame(o)
+	var xf := _laid(o, 1.5, 0.5)
 	for z: float in [-0.16, 0.04, 0.24]:
 		_box3("wood", xf, 0, 0.46, z, 1.8, 0.07, 0.17, shade(Color.WHITE, 0.9))
 	for y: float in [0.72, 0.94]:
@@ -170,7 +170,7 @@ func _bench(o: Dictionary) -> void:
 
 
 func _table(o: Dictionary) -> void:
-	var xf := _frame(o)
+	var xf := _laid(o, 1.5, 1.5)
 	_box3("wood", xf, 0, 0.8, 0, 1.9, 0.09, 0.95)
 	for x: float in [-0.75, 0.75]:
 		_box3("wood", xf, x, 0.38, 0, 0.1, 0.8, 0.7, shade(Color.WHITE, 0.7))
@@ -242,7 +242,7 @@ func _well(o: Dictionary) -> void:
 
 
 func _sled(o: Dictionary) -> void:
-	var xf := _frame(o)
+	var xf := _laid(o, 1.0, 2.4)
 	var c := _color(o, Color("c43c34"))
 	for x: float in [-0.5, 0.5]:
 		_box3("wood", xf, x, 0.08, 0, 0.08, 0.1, 2.6, shade(Color.WHITE, 1.1))
@@ -293,7 +293,7 @@ func _nutcracker(o: Dictionary) -> void:
 
 ## Petit train du marché : la locomotive et deux wagons de cadeaux, sur leurs rails.
 func _train(o: Dictionary) -> void:
-	var xf := _frame(o)
+	var xf := _laid(o, 1.5, 11.0)
 	var c := _color(o, Color("c8323c"))
 	for x: float in [-0.62, 0.62]:
 		_box3("clean", xf, x, 0.1, 0, 0.09, 0.12, 11.5, Color(0.4, 0.42, 0.46))
@@ -323,7 +323,7 @@ func _train(o: Dictionary) -> void:
 
 
 func _snowmobile(o: Dictionary) -> void:
-	var xf := _frame(o)
+	var xf := _laid(o, 1.0, 2.2)
 	var c := _color(o, Color("f08a24"))
 	_box3("clean", xf, 0, 0.3, 0.35, 0.55, 0.4, 1.9, IRON)
 	_box3("clean", xf, 0, 0.72, -0.5, 0.85, 0.5, 1.1, c)
@@ -338,7 +338,7 @@ func _snowmobile(o: Dictionary) -> void:
 
 
 func _tent(o: Dictionary) -> void:
-	var xf := _frame(o)
+	var xf := _laid(o, 2.6, 3.0)
 	var c := _color(o, Color("f07a2a"))
 	for s: float in [-1, 1]:
 		_solid3("clean", xf, s * 0.85, 0.95, 0, 0.07, 2.5, 3.2, c, Basis(Vector3.BACK, s * 0.72))
@@ -369,7 +369,7 @@ func _bunting(o: Dictionary) -> void:
 
 
 func _skis(o: Dictionary) -> void:
-	var xf := _frame(o)
+	var xf := _laid(o, 2.3, 0.3)
 	_solid3("wood", xf, 0, 0.75, 0, 2.4, 0.1, 0.12, shade(DARK, 1.6))
 	for x: float in [-1.15, 1.15]:
 		_box3("wood", xf, x, 0.4, 0, 0.12, 1.2, 0.12, shade(DARK, 1.6))
@@ -378,7 +378,7 @@ func _skis(o: Dictionary) -> void:
 
 
 func _hay(o: Dictionary) -> void:
-	var xf := _frame(o)
+	var xf := _laid(o, 1.3, 0.6)
 	kit.lathe("wood", _at(xf, 0.65, 0.68, 0, Basis(Vector3.BACK, PI / 2)), PackedVector2Array([Vector2(0, 0), Vector2(0.7, 0), Vector2(0.74, 0.65), Vector2(0.7, 1.3), Vector2(0, 1.3)]), 14, Color(1, 0.86, 0.5))
 	_box3("snow", xf, 0, 1.38, 0, 1.2, 0.12, 0.7)
 	_collide_box(_at(xf, 0, 0.7, 0), Vector3(1.3, 1.4, 1.1))
