@@ -1,0 +1,59 @@
+; Configuration du projet Godot. Le jeu est construit entièrement par les scripts.
+config_version=5
+
+[application]
+
+config/name="Faset 2"
+config/description="Bataille de boules de neige"
+config/version="0.1.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+boot_splash/bg_color=Color(0.07, 0.13, 0.24, 1)
+boot_splash/show_image=false
+config/icon="res://icon.svg"
+
+[autoload]
+
+Settings="*res://scripts/settings.gd"
+Sfx="*res://scripts/sfx.gd"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=1
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom_font="res://assets/font.ttf"
+
+[navigation]
+
+3d/default_cell_height=0.2
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+anti_aliasing/quality/msaa_3d=1
+environment/ssao/quality=1
+
+[shader_globals]
+
+wind={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+game_time={
+"type": "float",
+"value": 0.0
+}

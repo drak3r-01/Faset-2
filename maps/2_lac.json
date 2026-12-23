@@ -1,0 +1,46 @@
+{
+  "name": "Lac gelé",
+  "size": [124, 112],
+  "terrain": {
+    "bumps": 2.2, "horizon": "mountains", "horizon_height": 75, "forest": 1.5,
+    "shapes": [
+      {"pos": [0, 2], "radius": 38, "y": 1.6, "blend": 14, "rough": 4, "keep": 0.4},
+      {"pos": [4, -44], "size": [66, 18], "y": 8, "blend": 9, "rough": 4},
+      {"pos": [47, 6], "radius": 9, "y": 5.5, "blend": 11, "rough": 3},
+      {"pos": [-46, 14], "radius": 8, "y": 4, "blend": 10, "rough": 3},
+      {"points": [[-44, 4, 10], [-40, 5, -12], [-26, 8, -38]], "width": 4, "blend": 5, "rough": 1, "path": 0.8, "keep": 0},
+      {"points": [[-46, 4, 16], [-34, 2, 30], [-12, 1.6, 38], [16, 1.6, 38], [36, 3, 26], [46, 5.5, 10]], "width": 4, "blend": 5, "rough": 1, "path": 0.8, "keep": 0},
+      {"points": [[46, 5.5, 4], [42, 6.5, -16], [32, 8, -38]], "width": 4, "blend": 5, "rough": 1, "path": 0.8, "keep": 0},
+      {"pos": [-3, 3], "radius": 22, "y": -3, "blend": 8, "rough": 5, "keep": 0},
+      {"pos": [16, 10], "radius": 10, "y": -3, "blend": 7, "rough": 4, "keep": 0},
+      {"pos": [0, 0], "radius": 4.5, "y": 2.4, "blend": 4.5, "rough": 2, "keep": 0}
+    ]
+  },
+  "water": {"level": 0, "frozen": true},
+  "sky": {"hours": [19.5, 23], "storm": [0, 0.45], "fog": 1.2, "aurora": 1, "azimuth": 150},
+  "spawns": [
+    {"pos": [-46, 12], "team": 0}, {"pos": [-44, 18], "team": 0}, {"pos": [-30, 32], "team": 0}, {"pos": [-24, -42], "team": 0}, {"pos": [-10, -45], "team": 0}, {"pos": [-8, 38], "team": 0},
+    {"pos": [46, 4], "team": 1}, {"pos": [48, 10], "team": 1}, {"pos": [34, 28], "team": 1}, {"pos": [30, -42], "team": 1}, {"pos": [16, -47], "team": 1}, {"pos": [14, 39], "team": 1}
+  ],
+  "objects": [
+    {"type": "platform", "pos": [0, 0], "size": [7, 0.3, 7], "height": 4.6, "open": "nso"},
+    {"type": "bridge", "from": [0, 7, -3.4], "to": [2, -37], "width": 2.6},
+    {"type": "stairs", "from": [0, 0.1, 12.6], "to": [0, 7, 3.4], "width": 2.6},
+    {"type": "bridge", "from": [-3.4, 7, 0], "to": [-26, 3.1, 0], "width": 2.4},
+    {"type": "stairs", "from": [-32.4, 0], "to": [-26, 3.1, 0], "width": 2.4},
+    {"type": "crystal", "pos": [6.4, 0], "scale": 1.4}, {"type": "crystal", "pos": [-5, -5.4], "scale": 1.1}, {"type": "crystal", "pos": [17, 12], "scale": 1.5}, {"type": "crystal", "pos": [-17, 13], "scale": 1.3},
+    {"type": "rock", "pos": [13, -7], "radius": 2.2, "height": 2.4, "mat": "ice"}, {"type": "rock", "pos": [-12, 7], "radius": 1.8, "height": 2.2, "mat": "ice"}, {"type": "rock", "pos": [9, 17], "radius": 2, "height": 2, "mat": "ice"}, {"type": "rock", "pos": [-13, -10], "radius": 2.4, "height": 2.6, "mat": "ice"}, {"type": "rock", "pos": [22, 3], "radius": 1.7, "height": 2, "mat": "ice"},
+    {"type": "bridge", "from": [-6, 35], "to": [-6, 0.5, 21], "width": 2.6}, {"type": "crate", "pos": [-5, 23.4], "size_m": 1},
+    {"type": "cabin", "pos": [-14, -46], "size": [6.5, 3.2, 7.5], "rot": 10, "open": true}, {"type": "cabin", "pos": [12, -48], "size": [6, 3, 7], "rot": -10, "roof_color": "b8d0ff"},
+    {"type": "cabin", "pos": [50, 5], "size": [6, 3, 7], "rot": -80, "open": true}, {"type": "cabin", "pos": [-50, 17], "size": [6, 3, 6.5], "rot": 100}, {"type": "cabin", "pos": [20, 44], "size": [6, 3, 7], "rot": 180},
+    {"type": "igloo", "pos": [-22, 40], "rot": 160}, {"type": "igloo", "pos": [38, 34], "rot": 220, "radius": 2.3},
+    {"type": "campfire", "pos": [0, 41]}, {"type": "campfire", "pos": [-40, 6]}, {"type": "campfire", "pos": [20, -41]},
+    {"type": "lamp", "pos": [-9, 35]}, {"type": "lamp", "pos": [8, 36]}, {"type": "lamp", "pos": [5, -37]}, {"type": "lamp", "pos": [-20, -39]}, {"type": "lamp", "pos": [43, 9]}, {"type": "lamp", "pos": [-41, 16]}, {"type": "lamp", "pos": [-34, 3]},
+    {"type": "lights", "from": [-9, 35], "to": [8, 36], "dy": 3.4}, {"type": "lights", "from": [-3.4, 8, -3.4], "to": [3.4, 8, -3.4]}, {"type": "lights", "from": [3.4, 8, -3.4], "to": [3.4, 8, 3.4]},
+    {"type": "snowman", "pos": [4, 33], "rot": 170, "scale": 1.3}, {"type": "snowman", "pos": [-32, -34], "rot": 40},
+    {"type": "fence", "from": [-14, -36], "to": [-2, -36.5]}, {"type": "fence", "from": [6, -36], "to": [24, -36]},
+    {"type": "crate", "pos": [44, 14], "rot": 20}, {"type": "crate", "pos": [-42, 21], "rot": 50}, {"type": "crate", "pos": [2, -42], "rot": 10}, {"type": "crate", "pos": [3.3, -42.4], "rot": 30, "size_m": 0.9},
+    {"type": "rock", "pos": [-26, -22], "radius": 3.6, "height": 4}, {"type": "rock", "pos": [29, -20], "radius": 3, "height": 3.6}, {"type": "rock", "pos": [28, 24], "radius": 2.6}, {"type": "rock", "pos": [-30, 20], "radius": 2.4},
+    {"type": "pine", "pos": [-34, -20], "scale": 1.8}, {"type": "pine", "pos": [-20, -26], "scale": 1.5}, {"type": "pine", "pos": [-12, -29], "scale": 1.3}, {"type": "pine", "pos": [14, -28], "scale": 1.6}, {"type": "pine", "pos": [23, -27], "scale": 1.3}, {"type": "pine", "pos": [36, -10], "scale": 1.7}, {"type": "pine", "pos": [34, 12], "scale": 1.4}, {"type": "pine", "pos": [31, 18], "scale": 1.7}, {"type": "pine", "pos": [-34, 12], "scale": 1.5}, {"type": "pine", "pos": [-28, 26], "scale": 1.8}, {"type": "pine", "pos": [-18, 31], "scale": 1.3}, {"type": "pine", "pos": [24, 32], "scale": 1.5}, {"type": "pine", "pos": [10, 46], "scale": 1.7}, {"type": "pine", "pos": [-12, 46], "scale": 1.5}, {"type": "pine", "pos": [0, -50], "scale": 1.6}, {"type": "pine", "pos": [26, -50], "scale": 1.8}, {"type": "pine", "pos": [-36, -8], "scale": 1.3}, {"type": "pine", "pos": [52, -8], "scale": 1.7}
+  ]
+}

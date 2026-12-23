@@ -1,0 +1,67 @@
+class_name Mats
+## Matériaux du décor. Une map les désigne par leur nom.
+
+## nom : [texture, répétition par mètre, rugosité, neige déposée, relief, glace]
+const WORLD := {
+	"snow": ["snow", 0.35, 0.85, 1.0, 0.5, 0.0],
+	"ice": ["ice", 0.22, 0.07, 0.35, 0.18, 1.0],
+	"lake": ["ice", 0.09, 0.04, 0.25, 0.12, 1.0],
+	"wood": ["wood", 0.5, 0.8, 1.0, 0.7, 0.0],
+	"brick": ["brick", 0.4, 0.85, 1.0, 0.7, 0.0],
+	"stone": ["stone", 0.3, 0.8, 1.0, 0.8, 0.0],
+	"rock": ["rock", 0.2, 0.85, 1.0, 1.1, 0.0],
+	"roof": ["roof", 0.5, 0.75, 1.0, 0.8, 0.0],
+	"plain": ["", 0.3, 0.75, 1.0, 0.0, 0.0],
+	"clean": ["", 0.3, 0.45, 0.0, 0.0, 0.0],
+	"leaf": ["snow", 0.8, 0.9, 0.7, 0.6, 0.0],
+}
+
+static var _cache := {}
+
+
+static func world(id: String) -> Material:
+	if _cache.has(id):
+		return _cache[id]
+	var mat: Material
+	if id == "glow":
+		mat = glow()
+	else:
+		var d: Array = WORLD[id]
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://shaders/world.gdshader")
+		if d[0] != "":
+			sm.set_shader_parameter("albedo_tex", load("res://assets/%s.png" % d[0]))
+			sm.set_shader_parameter("normal_tex", load("res://assets/%s_n.png" % d[0]))
+		sm.set_shader_parameter("noise_tex", load("res://assets/noise.png"))
+		sm.set_shader_parameter("tiling", d[1])
+		sm.set_shader_parameter("rough", d[2])
+		sm.set_shader_parameter("snow", d[3])
+		sm.set_shader_parameter("bump", d[4])
+		sm.set_shader_parameter("ice", d[5])
+		mat = sm
+	_cache[id] = mat
+	return mat
+
+
+## Lumières visibles (ampoules, fenêtres) : la couleur vient des sommets.
+static func glow() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.albedo_color = Color(2.6, 2.6, 2.6)
+	return m
+
+
+## Personnages et objets mobiles : couleurs unies avec un léger contour lumineux.
+static func toon() -> StandardMaterial3D:
+	if not _cache.has("toon"):
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = 0.8
+		m.rim_enabled = true
+		m.rim = 0.45
+		m.rim_tint = 0.4
+		_cache["toon"] = m
+	return _cache["toon"]

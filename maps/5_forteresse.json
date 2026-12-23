@@ -1,0 +1,48 @@
+{
+  "name": "Forteresse de glace",
+  "size": [116, 124],
+  "mirror": true,
+  "terrain": {
+    "bumps": 1.8, "horizon": "mountains", "horizon_height": 110, "forest": 0.9,
+    "shapes": [
+      {"pos": [0, 38], "size": [64, 30], "y": 6, "blend": 8, "rough": 3, "keep": 0.1},
+      {"pos": [0, -38], "size": [64, 30], "y": 6, "blend": 8, "rough": 3, "keep": 0.1},
+      {"pos": [-44, 0], "radius": 9, "y": 4, "blend": 10, "rough": 3},
+      {"pos": [44, 0], "radius": 9, "y": 4, "blend": 10, "rough": 3},
+      {"points": [[-90, -4, 14], [-30, -3.5, 5], [0, -3.5, 0], [30, -3.5, -5], [90, -4, -14]], "width": 9, "blend": 6, "rough": 3, "keep": 0},
+      {"points": [[-24, 6, 30], [-38, 5, 20], [-44, 4, 4]], "width": 4, "blend": 4, "rough": 1, "path": 0.7, "keep": 0},
+      {"points": [[24, 6, -30], [38, 5, -20], [44, 4, -4]], "width": 4, "blend": 4, "rough": 1, "path": 0.7, "keep": 0},
+      {"points": [[0, 6, 26], [0, 1, 13], [0, -0.6, 9]], "width": 6, "blend": 4, "rough": 1, "path": 0.8, "keep": 0},
+      {"points": [[0, 6, -26], [0, 1, -13], [0, -0.6, -9]], "width": 6, "blend": 4, "rough": 1, "path": 0.8, "keep": 0},
+      {"points": [[24, 6, 28], [22, 3, 18], [16, -0.6, 7]], "width": 4, "blend": 4, "rough": 1, "path": 0.7, "keep": 0},
+      {"points": [[-24, 6, -28], [-22, 3, -18], [-16, -0.6, -7]], "width": 4, "blend": 4, "rough": 1, "path": 0.7, "keep": 0}
+    ]
+  },
+  "water": {"level": -1.2, "frozen": true},
+  "sky": {"hours": [16.2, 18.2], "storm": [0.1, 1], "fog": 1.2, "aurora": 0.6, "azimuth": 100, "tint": "e4e0ff"},
+  "spawns": [
+    {"pos": [-8, 44], "team": 0}, {"pos": [8, 44], "team": 0}, {"pos": [-16, 40], "team": 0}, {"pos": [16, 40], "team": 0}, {"pos": [0, 48], "team": 0}, {"pos": [-26, 38], "team": 0}
+  ],
+  "objects": [
+    {"type": "wall", "from": [-20, 28], "to": [20, 28], "top": 10.4, "thick": 3, "gate": 5, "gate_top": 9.2},
+    {"type": "wall", "from": [-20, 28], "to": [-20, 41], "top": 10.4, "thick": 3}, {"type": "wall", "from": [20, 28], "to": [20, 41], "top": 10.4, "thick": 3},
+    {"type": "tower", "pos": [-22, 26], "radius": 3, "height": 10, "roof": true, "roof_color": "e8606a", "color2": "8ab4ff"}, {"type": "tower", "pos": [22, 26], "radius": 3, "height": 10, "roof": true, "roof_color": "8ab4ff"},
+    {"type": "stairs", "from": [-15, 38], "to": [-15, 10.4, 29.4], "width": 2.6, "mat": "stone"}, {"type": "stairs", "from": [15, 38], "to": [15, 10.4, 29.4], "width": 2.6, "mat": "stone"},
+    {"type": "platform", "pos": [0, 46], "size": [10, 0.4, 8], "height": 4.4, "mat": "stone", "open": "nw"},
+    {"type": "stairs", "from": [0, 34.5], "to": [0, 10.4, 42], "width": 3, "mat": "stone"},
+    {"type": "tower", "pos": [-9, 52], "radius": 2.6, "height": 13, "roof": true, "roof_color": "8ab4ff"}, {"type": "tower", "pos": [9, 52], "radius": 2.6, "height": 13, "roof": true, "roof_color": "8ab4ff"},
+    {"type": "banner", "pos": [-4, 25.5], "height": 6, "color": "e23d43", "color2": "2f7df0"}, {"type": "banner", "pos": [4, 25.5], "height": 6, "color": "e23d43", "color2": "2f7df0"}, {"type": "banner", "pos": [-6, 40], "height": 6, "color": "e23d43", "color2": "2f7df0"}, {"type": "banner", "pos": [6, 40], "height": 6, "color": "e23d43", "color2": "2f7df0"},
+    {"type": "bridge", "from": [0, 4.2, 0], "to": [0, 23], "width": 3, "mat": "ice", "rails": false},
+    {"type": "cylinder", "pos": [0, -3, 0], "radius": 4, "height": 7.2, "mat": "stone", "mirror": false},
+    {"type": "crystal", "pos": [0, 4.2, 0], "scale": 0.8, "mirror": false},
+    {"type": "crystal", "pos": [-12, 6], "scale": 1.6}, {"type": "crystal", "pos": [28, 0], "scale": 1.8}, {"type": "crystal", "pos": [-28, 34], "scale": 1.2},
+    {"type": "rock", "pos": [10, 3], "radius": 2.2, "height": 2.8, "mat": "ice"}, {"type": "rock", "pos": [-22, 2], "radius": 2.4, "height": 3, "mat": "ice"},
+    {"type": "rock", "pos": [-12, 17], "radius": 3, "height": 3.6}, {"type": "rock", "pos": [11, 17], "radius": 2.6, "height": 3.2}, {"type": "rock", "pos": [34, 26], "radius": 3.2, "height": 4}, {"type": "rock", "pos": [-34, 12], "radius": 2.6, "height": 3},
+    {"type": "platform", "pos": [44, 0], "size": [6, 0.3, 6], "height": 3.4, "open": "s"}, {"type": "stairs", "from": [44, 9], "to": [44, 7.4, 3], "width": 2.4},
+    {"type": "campfire", "pos": [10, 39]}, {"type": "campfire", "pos": [-39, 5]},
+    {"type": "lamp", "pos": [-5, 31]}, {"type": "lamp", "pos": [5, 31]}, {"type": "lamp", "pos": [-5, 18]}, {"type": "lamp", "pos": [22, 21]},
+    {"type": "crate", "pos": [-9, 35], "rot": 15}, {"type": "crate", "pos": [8, 33], "rot": 40}, {"type": "crate", "pos": [9.3, 33.6], "rot": 10, "size_m": 0.9}, {"type": "crate", "pos": [38, 5], "rot": 25}, {"type": "crate", "pos": [6, 22], "rot": 60},
+    {"type": "snowman", "pos": [-12, 43], "rot": 180, "scale": 1.3},
+    {"type": "pine", "pos": [-30, 26], "scale": 1.6}, {"type": "pine", "pos": [30, 40], "scale": 1.7}, {"type": "pine", "pos": [-30, 44], "scale": 1.5}, {"type": "pine", "pos": [36, 14], "scale": 1.5}, {"type": "pine", "pos": [30, 16], "scale": 1.2}, {"type": "pine", "pos": [-17, 12], "scale": 1.3}, {"type": "pine", "pos": [50, 6], "scale": 1.4}, {"type": "pine", "pos": [27, 32], "scale": 1.3}
+  ]
+}
