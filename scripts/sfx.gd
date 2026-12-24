@@ -10,13 +10,14 @@ var _pool_2d: Array[AudioStreamPlayer] = []
 var _next_3d := 0
 var _next_2d := 0
 var _music := AudioStreamPlayer.new()
+var _place := "wind"  ## bruit d'ambiance du climat : vent, vagues, jardin...
 var _wind := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	for id: String in ["throw", "splat", "boom", "hit", "kill", "hurt", "step0", "step1", "step2",
-			"jump", "slide", "reload", "wall", "click", "wind", "music"]:
+			"jump", "slide", "reload", "wall", "click", "wind", "waves", "garden", "fair", "hum", "music", "dash", "power", "pickup", "frost", "head"]:
 		_streams[id] = load("res://assets/%s.wav" % id)
 	for i in VOICES_3D:
 		var p := AudioStreamPlayer3D.new()
@@ -28,10 +29,12 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_pool_2d.append(p)
-	for pair: Array in [[_music, "music"], [_wind, "wind"]]:
-		var stream: AudioStreamWAV = _streams[pair[1]]
+	for id: String in ["music", "wind", "waves", "garden", "fair", "hum"]:
+		var stream: AudioStreamWAV = _streams[id]
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_end = int(stream.get_length() * stream.mix_rate)
+	for pair: Array in [[_music, "music"], [_wind, "wind"]]:
+		var stream: AudioStreamWAV = _streams[pair[1]]
 		pair[0].stream = stream
 		pair[0].volume_linear = 0.0
 		add_child(pair[0])
@@ -57,7 +60,11 @@ func play_at(id: String, pos: Vector3, volume := 1.0) -> void:
 	p.play()
 
 
-## Musique de menu et vent : `music` et `wind` entre 0 et 1.
+## Musique de menu et bruit du lieu : `music` et `wind` entre 0 et 1.
 func ambience(music: float, wind: float) -> void:
 	_music.volume_linear = music * Settings.music * 0.6
+	if _place != Biome.current.ambience:
+		_place = Biome.current.ambience
+		_wind.stream = _streams[_place]
+		_wind.play()
 	_wind.volume_linear = wind * 0.7

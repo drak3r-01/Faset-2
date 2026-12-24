@@ -5,15 +5,18 @@ shader_type spatial;
 
 global uniform vec3 wind;
 global uniform float game_time;
+global uniform float snow_cover;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform vec3 tint = vec3(1.0);  // teinte du climat (Biome, « tones »)
 uniform float tiling = 0.4;
 uniform float rough = 0.85;
 uniform float snow = 1.0;
 uniform float bump = 0.7;
 uniform float ice = 0.0;
+uniform float lighten = 0.0;  // glace épaisse des icebergs, plus claire que le lac
 
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -34,17 +37,21 @@ void fragment() {
 	vec3 w = pow(abs(n), vec3(6.0));
 	w /= w.x + w.y + w.z;
 	vec2 ux = vec2(wpos.z, -wpos.y) * tiling;
-	vec2 uy = wpos.xz * tiling;
+	// sur un toit, les rangées suivent la pente quelle que soit l'orientation
+	bool across = abs(n.x) > abs(n.z) + 0.2;
+	float down = (across ? n.x : n.z + 0.2) < 0.0 ? -1.0 : 1.0;
+	vec2 uy = (across ? vec2(wpos.z, wpos.x * down) : vec2(wpos.x, wpos.z * down)) * tiling;
 	vec2 uz = vec2(wpos.x, -wpos.y) * tiling;
 	vec3 col = texture(albedo_tex, ux).rgb * w.x + texture(albedo_tex, uy).rgb * w.y + texture(albedo_tex, uz).rgb * w.z;
 	vec2 nx = texture(normal_tex, ux).xy * 2.0 - 1.0;
 	vec2 ny = texture(normal_tex, uy).xy * 2.0 - 1.0;
 	vec2 nz = texture(normal_tex, uz).xy * 2.0 - 1.0;
-	vec3 wn = normalize(n + bump * (vec3(0.0, nx.y, nx.x) * w.x + vec3(ny.x, 0.0, -ny.y) * w.y + vec3(nz.x, nz.y, 0.0) * w.z));
+	vec3 wn = normalize(n + bump * (vec3(0.0, nx.y, nx.x) * w.x + (across ? vec3(-ny.y * down, 0.0, ny.x) : vec3(ny.x, 0.0, -ny.y * down)) * w.y + vec3(nz.x, nz.y, 0.0) * w.z));
 
-	col *= COLOR.rgb;
+	col = mix(col, vec3(0.5, 0.78, 0.95), lighten);
+	col *= COLOR.rgb * tint;
 	float patchy = texture(noise_tex, wpos.xz * 0.21 + wpos.y * 0.13).r - 0.5;
-	float s = smoothstep(0.5, 0.72, n.y + patchy * 0.55) * snow;
+	float s = smoothstep(0.5, 0.72, n.y + patchy * 0.55) * snow * snow_cover;
 	col = mix(col, vec3(0.88, 0.93, 1.0), s);
 	ALBEDO = col;
 	ROUGHNESS = mix(rough, 0.8, s);

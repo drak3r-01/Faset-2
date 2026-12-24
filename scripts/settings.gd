@@ -12,7 +12,7 @@ const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN],
 	"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"jump": [KEY_SPACE], "slide": [KEY_SHIFT, KEY_CTRL],
-	"reload": [KEY_R], "wall": [KEY_E], "scores": [KEY_TAB],
+	"reload": [KEY_R], "wall": [KEY_E], "power": [KEY_Q, KEY_F], "scores": [KEY_TAB],
 }
 
 var player_name := "Joueur"
@@ -25,10 +25,12 @@ var fullscreen := false
 var vsync := true
 var show_fps := false
 var last_ip := ""
+var aim_assist := 2  ## voir Aim.LEVELS
+var kind := 0  ## classe préférée, voir Kinds
 var match_opts := {"map": 0, "mode": 0, "fill": 8, "level": 1}
 
 const SAVED: Array[String] = ["player_name", "sensitivity", "fov", "volume", "music", "quality",
-	"fullscreen", "vsync", "show_fps", "last_ip", "match_opts"]
+	"fullscreen", "vsync", "show_fps", "last_ip", "match_opts", "aim_assist", "kind"]
 
 
 func _enter_tree() -> void:
@@ -40,6 +42,8 @@ func _enter_tree() -> void:
 			if typeof(value) == typeof(get(key)):
 				set(key, value)
 	quality = clampi(quality, 0, Quality.ULTRA) as Quality
+	aim_assist = clampi(aim_assist, 0, Aim.LEVELS.size() - 1)
+	kind = clampi(kind, 0, Kinds.LIST.size() - 1)
 	for action: String in KEYS:
 		InputMap.add_action(action)
 		for code: Key in KEYS[action]:

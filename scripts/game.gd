@@ -10,15 +10,17 @@ extends Node3D
 
 signal loaded
 signal feed(killer: Player, victim: Player, head: bool)
-signal hit_landed(damage: float, killed: bool)
+signal hit_landed(damage: float, killed: bool, head: bool, victim: Player)
 signal hurt(from: Vector3)
+signal shake(strength: float)
+signal announce(text: String, time: float)
 signal notice(text: String)
 signal finished
 
-const VERSION := 1
-const BALL_SPEED := 42.0
-const HEAVY_SPEED := 34.0
-const BALL_GRAVITY := 13.0
+const VERSION := 2
+const BALL_SPEED := 74.0
+const HEAVY_SPEED := 54.0
+const BALL_GRAVITY := 9.0
 const BALL_DAMAGE := 34.0
 const HEAD_DAMAGE := 55.0
 const HEAVY_DAMAGE := 78.0
@@ -34,7 +36,8 @@ const WALL_LIFE := 25.0
 const WALL_SIZE := Vector3(2.7, 1.75, 0.6)
 const COLD_DELAY := 3.0
 
-enum Mode { SOLO, TEAMS }
+enum Mode { SOLO, TEAMS, ZONE }
+const MODES: Array[String] = ["Mêlée générale", "Équipes", "Zone à tenir"]
 
 class Ball:
 	var pid: int
@@ -44,6 +47,10 @@ class Ball:
 	var power: float
 	var radius: float
 	var age := 0.0
+	var target := 0  ## joueur que la boule suit légèrement
+	var damage := 0.0  ## 0 = dégâts normaux
+	var wide := 0.0  ## marge de contact en plus, voir Aim.FORGIVE
+	var boom := false
 	var offset: Vector3
 	var node: Node3D
 
@@ -59,6 +66,8 @@ var scripted_input := false  ## tests : accepter les touches sans souris captur�
 
 var opts := {}
 var fx := Fx.new()
+var powers := Powers.new()
+var stakes := Stakes.new()
 
 var _balls: Array[Ball] = []
 var _idle_balls: Array[Node3D] = []
@@ -74,6 +83,12 @@ var _corpses: Node3D
 
 func _ready() -> void:
 	add_child(fx)
+	powers.game = self
+	powers.name = "Powers"  # noms fixes, requis par les RPC
+	add_child(powers)
+	stakes.game = self
+	stakes.name = "Stakes"
+	add_child(stakes)
 	_query.collision_mask = GameMap.WORLD_LAYER
 	multiplayer.peer_disconnected.connect(_on_peer_left)
 
@@ -87,7 +102,7 @@ func playing() -> bool:
 
 
 func allies(a: Player, b: Player) -> bool:
-	return mode == Mode.TEAMS and a.team == b.team
+	return mode != Mode.SOLO and a.team == b.team
 
 
 # --------------------------------------------------------- mise en place
@@ -107,14 +122,16 @@ func _begin(index: int) -> void:
 	var humans: Array[Array] = []
 	if players.is_empty():
 		if not opts.get("demo", false):
-			humans.append([1, Settings.player_name])
+			humans.append([1, Settings.player_name, Settings.kind])
 	for p: Player in players.values():
 		if p.peer != 0:
-			humans.append([p.peer, p.nick])
-	_load(_maps[opts.map])
+			humans.append([p.peer, p.nick, p.next_kind])
+	var data := _maps[opts.map].duplicate()
+	data.erase("image")  # chemin local : ne doit pas partir chez les autres joueurs
+	_load(data)
 	_next_pid = 1
 	for h in humans:
-		_add(_new_info(h[0], h[1]))
+		_add(_new_info(h[0], h[1], h[2]))
 	_balance()
 	_broadcast_load()
 	for p: Player in players.values():
@@ -130,13 +147,13 @@ func _broadcast_load() -> void:
 func _state() -> Dictionary:
 	var roster: Array[Dictionary] = []
 	for p: Player in players.values():
-		roster.append({"pid": p.pid, "peer": p.peer, "nick": p.nick, "team": p.team, "kills": p.kills,
+		roster.append({"pid": p.pid, "peer": p.peer, "nick": p.nick, "team": p.team, "kind": p.kind, "kills": p.kills,
 			"deaths": p.deaths, "alive": p.alive, "pos": p.global_position, "yaw": p.yaw, "hp": p.hp})
 	var walls: Array[Array] = []
 	for id: int in _walls:
 		var w: Dictionary = _walls[id]
 		walls.append([id, w.node.position, w.node.rotation.y])
-	return {"map": map.data, "mode": mode, "now": now, "over": over, "roster": roster, "walls": walls}
+	return {"map": map.data, "mode": mode, "now": now, "over": over, "roster": roster, "walls": walls, "stakes": stakes.state()}
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -153,10 +170,11 @@ func cl_load(state: Dictionary, my_pid: int) -> void:
 		p.kills = info.kills
 		p.deaths = info.deaths
 		if info.alive:
-			p.spawn(info.pos, info.yaw)
+			p.spawn(info.pos, info.yaw, info.kind)
 			p.hp = info.hp
 	for w: Array in state.walls:
 		cl_wall(w[0], w[1], w[2])
+	stakes.restore(state.stakes)
 	over = state.over
 	loaded.emit()
 
@@ -166,6 +184,7 @@ func _load(data: Dictionary) -> void:
 	map = GameMap.new()
 	add_child(map)
 	map.build(data, is_host())
+	stakes.setup()
 	_corpses = Node3D.new()
 	add_child(_corpses)
 	now = 0.0
@@ -188,6 +207,8 @@ func clear() -> void:
 	for w: Dictionary in _walls.values():
 		w.node.free()
 	_walls.clear()
+	powers.clear()
+	stakes.clear()
 	if map:
 		map.free()
 		_corpses.free()
@@ -197,10 +218,10 @@ func clear() -> void:
 
 # ---------------------------------------------------------------- joueurs
 
-func _new_info(peer: int, nick: String) -> Dictionary:
-	var info := {"pid": _next_pid, "peer": peer, "nick": nick, "team": -1}
+func _new_info(peer: int, nick: String, kind: int) -> Dictionary:
+	var info := {"pid": _next_pid, "peer": peer, "nick": nick, "team": -1, "kind": clampi(kind, 0, Kinds.LIST.size() - 1)}
 	_next_pid += 1
-	if mode == Mode.TEAMS:
+	if mode != Mode.SOLO:
 		var count := [0, 0]
 		for p: Player in players.values():
 			if peer == 0 or p.peer != 0:  # un humain compense les humains, un bot compense tout le monde
@@ -216,6 +237,7 @@ func _add(info: Dictionary, mine := false) -> Player:
 	p.peer = info.peer
 	p.nick = str(info.nick).left(16)
 	p.team = info.team
+	p.next_kind = info.kind
 	p.color = PlayerModel.TEAM_COLORS[p.team] if p.team >= 0 else PlayerModel.SOLO_COLORS[(p.pid - 1) % PlayerModel.SOLO_COLORS.size()]
 	p.local = mine or (is_host() and p.peer == 1)
 	if is_host() and p.peer == 0:
@@ -237,7 +259,7 @@ func _balance() -> void:
 			bots.append(p)
 	while players.size() > int(opts.fill) and not bots.is_empty():
 		var victim := bots[-1]
-		if mode == Mode.TEAMS:
+		if mode != Mode.SOLO:
 			var heavy := 0 if _team_size(0) > _team_size(1) else 1
 			for b in bots:
 				if b.team == heavy:
@@ -249,7 +271,7 @@ func _balance() -> void:
 		for p: Player in players.values():
 			used[p.nick] = true
 		var free_ := Bot.NAMES.filter(func(n: String) -> bool: return not used.has(n))
-		var info := _new_info(0, free_.pick_random())
+		var info := _new_info(0, free_.pick_random(), randi() % Kinds.LIST.size())
 		cl_join.rpc(info)
 		if active:
 			_respawn(players[info.pid])
@@ -260,7 +282,7 @@ func _team_size(team: int) -> int:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func sv_hello(nick: String, version: int) -> void:
+func sv_hello(nick: String, version: int, kind := 0) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not is_host() or _peer_pid.has(id):
 		return
@@ -269,7 +291,7 @@ func sv_hello(nick: String, version: int) -> void:
 		cl_refused.rpc_id(id, "Version du jeu différente de celle de l'hôte." if version != VERSION else "La partie est pleine.")
 		return
 	nick = nick.strip_edges().strip_escapes().left(16)
-	var info := _new_info(id, nick if nick != "" else "Joueur")
+	var info := _new_info(id, nick if nick != "" else "Joueur", kind)
 	cl_join.rpc(info)
 	_balance()
 	cl_load.rpc_id(id, _state(), info.pid)
@@ -305,11 +327,27 @@ func _on_peer_left(id: int) -> void:
 		_balance()
 
 
+## Le joueur de cette machine change de classe : effectif à sa prochaine apparition.
+func choose_kind(kind: int) -> void:
+	Settings.kind = kind
+	if me:
+		me.next_kind = kind
+		if not is_host():
+			sv_kind.rpc_id(1, kind)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func sv_kind(kind: int) -> void:
+	var p := sender()
+	if p:
+		p.next_kind = clampi(kind, 0, Kinds.LIST.size() - 1)
+
+
 func _respawn(p: Player) -> void:
 	var best: Dictionary = map.spawns.pick_random()  # si la map n'a rien prévu pour cette équipe
 	var best_score := -INF
 	for s in map.spawns:
-		if mode == Mode.TEAMS and s.team >= 0 and s.team != p.team:
+		if mode != Mode.SOLO and s.team >= 0 and s.team != p.team:
 			continue
 		var gap := 40.0
 		for o: Player in players.values():
@@ -323,14 +361,14 @@ func _respawn(p: Player) -> void:
 		if score > best_score:
 			best_score = score
 			best = s
-	cl_spawn.rpc(p.pid, best.pos, best.yaw)
+	cl_spawn.rpc(p.pid, best.pos, best.yaw, p.next_kind)
 
 
 @rpc("authority", "call_local", "reliable")
-func cl_spawn(pid: int, pos: Vector3, yaw: float) -> void:
+func cl_spawn(pid: int, pos: Vector3, yaw: float, kind: int) -> void:
 	var p: Player = players.get(pid)
 	if p:
-		p.spawn(pos, yaw)
+		p.spawn(pos, yaw, kind)
 
 
 # ------------------------------------------------------------------ boucle
@@ -377,14 +415,14 @@ func _rules(dt: float) -> void:
 			if p.respawn_in <= 0.0:
 				_respawn(p)
 			continue
-		if p.hp < 100.0 and now - p.last_hurt > REGEN_AFTER:
-			p.hp = minf(p.hp + REGEN * dt, 100.0)
-		# eau glacée et blizzard au-delà de la limite : le froid gagne
+		if p.hp < p.max_hp and now - p.last_hurt > REGEN_AFTER:
+			p.hp = minf(p.hp + REGEN * dt, p.max_hp)
+		# eau glacée, et danger au-delà de la limite de jeu
 		var beyond := map.outside(p.global_position) > 3.0
-		p.cold = p.cold + dt if beyond or map.in_water(p.global_position) else maxf(p.cold - dt * 2.0, 0.0)
+		p.cold = p.cold + dt if beyond or (Biome.current.cold and map.in_water(p.global_position)) else maxf(p.cold - dt * 2.0, 0.0)
 		if p.cold > COLD_DELAY:
 			p.cold -= 0.5
-			_damage(p, null, 9.0, false, Vector3.ZERO)
+			damage(p, null, 9.0, false, Vector3.ZERO)
 	for id: int in _walls.keys():
 		if now > _walls[id].until:
 			cl_wall_gone.rpc(id)
@@ -407,6 +445,8 @@ func ranking() -> Array[Player]:
 
 
 func team_score(team: int) -> int:
+	if mode == Mode.ZONE:
+		return int(stakes.score[team])
 	var sum := 0
 	for p: Player in players.values():
 		if p.team == team:
@@ -442,13 +482,13 @@ func cl_snapshot(data: PackedFloat32Array) -> void:
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func sv_state(pos: Vector3, yaw: float, pitch: float, flags: int) -> void:
-	var p := _sender()
+	var p := sender()
 	if p and p.alive and pos.is_finite() and is_finite(yaw) and is_finite(pitch):
 		p.set_meta("flags", flags & 7)
 		p.push_state(pos.clampf(-400.0, 400.0), yaw, clampf(pitch, -1.6, 1.6), flags & 7)
 
 
-func _sender() -> Player:
+func sender() -> Player:
 	if not is_host() or not active:
 		return null
 	return players.get(_peer_pid.get(multiplayer.get_remote_sender_id(), 0))
@@ -457,44 +497,59 @@ func _sender() -> Player:
 # -------------------------------------------------------- boules de neige
 
 func throw_ball(p: Player, origin: Vector3, dir: Vector3, power: float) -> void:
+	var target := 0
+	if p.local:
+		var shot := Aim.solve(p, self, Settings.aim_assist, power)
+		dir = shot.dir
+		target = shot.target
 	if is_host():
-		cl_throw.rpc(p.pid, origin, dir, power)
+		cl_throw.rpc(p.pid, origin, dir, power, target)
 	else:
-		cl_throw(p.pid, origin, dir, power)  # affichée tout de suite, sans attendre l'hôte
-		sv_throw.rpc_id(1, origin, dir, power)
+		cl_throw(p.pid, origin, dir, power, target)  # affichée tout de suite, sans attendre l'hôte
+		sv_throw.rpc_id(1, origin, dir, power, target)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func sv_throw(origin: Vector3, dir: Vector3, power: float) -> void:
-	var p := _sender()
+func sv_throw(origin: Vector3, dir: Vector3, power: float, target: int) -> void:
+	var p := sender()
 	if p == null or not p.alive or over or not origin.is_finite() or not dir.is_finite() or not is_finite(power):
 		return
-	if now - float(p.get_meta("last_throw", -1.0)) < Player.THROW_DELAY * 0.6 or origin.distance_to(p.eye_pos()) > 6.0:
+	if now - float(p.get_meta("last_throw", -1.0)) < p.throw_delay() * 0.6 or origin.distance_to(p.eye_pos()) > 6.0:
 		return
 	p.set_meta("last_throw", now)
-	cl_throw.rpc(p.pid, origin, dir.normalized(), clampf(power, 0.0, 1.0))
+	cl_throw.rpc(p.pid, origin, dir.normalized(), clampf(power, 0.0, 1.0), target)
 
 
 @rpc("authority", "call_local", "reliable")
-func cl_throw(pid: int, origin: Vector3, dir: Vector3, power: float) -> void:
+func cl_throw(pid: int, origin: Vector3, dir: Vector3, power: float, target: int) -> void:
 	var p: Player = players.get(pid)
 	if p == null or (multiplayer.get_remote_sender_id() == 1 and p.local and not is_host()):
 		return
+	for turn: float in [0.0, -0.055, 0.055] if p.has_bonus("triple") else [0.0]:
+		var b := spawn_ball(pid, origin, dir.rotated(Vector3.UP, turn), power, target if turn == 0.0 else 0)
+		b.wide = Aim.FORGIVE if p.peer != 0 else 0.0
+		b.boom = p.has_bonus("boom")
+		# part visuellement de la main, tout en suivant exactement le viseur
+		b.offset = Basis(Vector3.UP, p.yaw) * Vector3(0.28, -0.2, -0.3)
+	p.model.throw()
+	sound("throw", p, 0.8)
+
+
+func spawn_ball(pid: int, origin: Vector3, dir: Vector3, power: float, target := 0, damage_ := 0.0) -> Ball:
 	var b := Ball.new()
 	b.pid = pid
 	b.pos = origin
 	b.prev = origin
 	b.power = power
-	b.vel = dir * lerpf(BALL_SPEED, HEAVY_SPEED, power)
+	b.target = target
+	b.damage = damage_
+	b.vel = dir * Aim.speed(power)
 	b.radius = lerpf(0.13, 0.3, power)
-	# part visuellement de la main, tout en suivant exactement le viseur
-	b.offset = Basis(Vector3.UP, p.yaw) * Vector3(0.28, -0.2, -0.3)
 	b.node = _take_ball()
 	b.node.scale = Vector3.ONE * (b.radius / 0.13)
-	b.node.position = origin + b.offset
+	b.node.position = origin
 	_balls.append(b)
-	p.model.throw()
-	sound("throw", p, 0.8)
+	return b
 
 
 func _take_ball() -> Node3D:
@@ -551,6 +606,9 @@ func _step_balls(dt: float) -> void:
 		b.age += dt
 		b.prev = b.pos
 		b.vel.y -= BALL_GRAVITY * dt
+		var prey: Player = players.get(b.target)
+		if prey and prey.alive:
+			b.vel = Aim.steer(b.vel, b.pos, prey, float(Aim.LEVELS[2].steer), dt)
 		var next := b.pos + b.vel * dt
 		if _collide(b, next) or b.age > 5.0:
 			_recycle(b)
@@ -575,7 +633,7 @@ func _collide(b: Ball, next: Vector3) -> bool:
 			continue
 		var close := Geometry3D.get_closest_points_between_segments(b.pos, next,
 			foot + Vector3(0, 0.35, 0), foot + Vector3(0, p.height_now() - 0.25, 0))
-		if close[0].distance_to(close[1]) < Player.RADIUS + b.radius and b.pos.distance_to(close[0]) < minf(reach, segment + 0.01):
+		if close[0].distance_to(close[1]) < Player.RADIUS * p.bulk() + b.radius + b.wide and b.pos.distance_to(close[0]) < minf(reach, segment + 0.01):
 			reach = b.pos.distance_to(close[0])
 			victim = p
 			point = close[0]
@@ -583,15 +641,19 @@ func _collide(b: Ball, next: Vector3) -> bool:
 		_impact(b, point, -b.vel.normalized(), false)
 		if is_host() and owner_:
 			var head := point.y > victim.global_position.y + victim.height_now() - 0.48
-			var damage := HEAD_DAMAGE if head else BALL_DAMAGE
-			_damage(victim, owner_, maxf(damage, HEAVY_DAMAGE * b.power), head, b.pos)
+			damage(victim, owner_, _force(b, head), head and b.damage == 0.0, b.pos)
+			if owner_.stat("chill", 0.0) > 0.0 and b.damage == 0.0:
+				cl_chill.rpc(victim.pid, float(owner_.stat("chill", 0.0)))
 			_splash(b, point, victim)
 		return true
 	if hit:
-		_impact(b, hit.position, hit.normal, not hit.collider.has_meta("wall"))
+		var solid: Object = hit.collider
+		_impact(b, hit.position, hit.normal, not solid.has_meta("wall") and not solid.has_meta("turret"))
 		if is_host() and owner_:
-			if hit.collider.has_meta("wall"):
-				_hurt_wall(hit.collider.get_meta("wall"), maxf(BALL_DAMAGE, HEAVY_DAMAGE * b.power))
+			if solid.has_meta("wall"):
+				_hurt_wall(solid.get_meta("wall"), _force(b, false))
+			elif solid.has_meta("turret"):
+				powers.hurt_turret(solid.get_meta("turret"), _force(b, false), owner_)
 			_splash(b, hit.position, null)
 		return true
 	var level := map.terrain.water_level
@@ -601,15 +663,29 @@ func _collide(b: Ball, next: Vector3) -> bool:
 	return false
 
 
+func _force(b: Ball, head: bool) -> float:
+	return b.damage if b.damage > 0.0 else maxf(HEAD_DAMAGE if head else BALL_DAMAGE, HEAVY_DAMAGE * b.power)
+
+
+@rpc("authority", "call_local", "unreliable")
+func cl_chill(pid: int, time: float) -> void:
+	var p: Player = players.get(pid)
+	if p:
+		p.slow_until = maxf(p.slow_until, now + time)
+
+
 func _impact(b: Ball, pos: Vector3, normal: Vector3, mark: bool) -> void:
-	fx.burst(pos, normal, 1.0 + b.power * 1.6)
+	var strong := b.power > 0.5 or b.boom
+	fx.burst(pos, normal, 2.6 if b.boom else 1.0 + b.power * 1.6)
+	if strong:
+		fx.ring(pos, SPLASH, Color("ffd9a0") if b.boom else Color("dff1ff"))
 	if mark:
 		fx.splat(pos, normal, lerpf(0.6, 2.2, b.power))
-	Sfx.play_at("boom" if b.power > 0.5 else "splat", pos, 0.9)
+	Sfx.play_at("boom" if strong else "splat", pos, 0.9)
 
 
 func _splash(b: Ball, pos: Vector3, direct: Player) -> void:
-	if b.power < 0.5:
+	if b.power < 0.5 and not b.boom:
 		return
 	var owner_: Player = players.get(b.pid)
 	for p: Player in players.values():
@@ -617,12 +693,12 @@ func _splash(b: Ball, pos: Vector3, direct: Player) -> void:
 			continue
 		var d := (p.global_position + Vector3(0, 0.9, 0)).distance_to(pos)
 		if d < SPLASH:
-			_damage(p, owner_, 45.0 * b.power * (1.0 - d / SPLASH), false, pos)
+			damage(p, owner_, 45.0 * maxf(b.power, 0.9 if b.boom else 0.0) * (1.0 - d / SPLASH), false, pos)
 
 
 # ---------------------------------------------------------------- dégâts
 
-func _damage(victim: Player, attacker: Player, amount: float, head: bool, from: Vector3) -> void:
+func damage(victim: Player, attacker: Player, amount: float, head: bool, from: Vector3) -> void:
 	if not victim.alive or over or victim.safe_until > now:
 		return
 	cl_damage.rpc(victim.pid, attacker.pid if attacker else 0, amount, maxf(victim.hp - amount, 0.0), head, from)
@@ -641,12 +717,13 @@ func cl_damage(victim_pid: int, attacker_pid: int, amount: float, hp: float, hea
 		hurt.emit(from)
 		Sfx.play("hurt")
 	if attacker and attacker == me:
-		hit_landed.emit(amount, killed)
+		hit_landed.emit(amount, killed, head, victim)
 		Sfx.play("kill" if killed else "hit", 0.8, 1.25 if head and not killed else 1.0)
 	if killed:
 		victim.deaths += 1
 		if attacker:
 			attacker.kills += 1
+			attacker.streak += 1
 		_freeze(victim)
 		victim.die()
 		feed.emit(attacker, victim, head)
@@ -665,7 +742,8 @@ func _freeze(p: Player) -> void:
 	mi.mesh = k.to_mesh()
 	mi.material_override = Mats.toon()
 	_corpses.add_child(mi)
-	mi.global_position = pos
+	var ground := ray(pos + Vector3(0, 0.5, 0), pos - Vector3(0, 40, 0))
+	mi.global_position = ground.position if ground else pos  # éliminé en plein saut : posé au sol
 	mi.rotation.y = p.yaw + PI
 	mi.scale = Vector3(1.25, 0.3, 1.25)
 	var tw := mi.create_tween()
@@ -686,7 +764,7 @@ func build_wall(p: Player) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func sv_wall(yaw: float) -> void:
-	var p := _sender()
+	var p := sender()
 	if p and p.alive and not over and is_finite(yaw) and now - float(p.get_meta("last_wall", -99.0)) > Player.WALL_PAUSE * 0.8:
 		p.set_meta("last_wall", now)
 		_place_wall(p, yaw)
@@ -721,7 +799,7 @@ func cl_wall(id: int, pos: Vector3, yaw: float) -> void:
 	body.add_child(cs)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _get_wall_mesh()
-	mi.material_override = Mats.world("snow")
+	mi.material_override = Mats.world("powder")
 	body.add_child(mi)
 	body.position = pos
 	body.rotation.y = yaw
@@ -746,7 +824,7 @@ func _get_wall_mesh() -> ArrayMesh:
 				var to := minf(x + 0.62, WALL_SIZE.x * 0.5)
 				if to - from > 0.1:
 					var tone := rng.randf_range(0.88, 1.0)
-					k.box("snow", Transform3D(Basis.IDENTITY, Vector3((from + to) * 0.5, (row + 0.5) * h - (0.25 if row == 0 else 0.0), rng.randf_range(-0.03, 0.03))),
+					k.box("powder", Transform3D(Basis.IDENTITY, Vector3((from + to) * 0.5, (row + 0.5) * h - (0.25 if row == 0 else 0.0), rng.randf_range(-0.03, 0.03))),
 						Vector3(to - from - 0.02, h - 0.02 + (0.5 if row == 0 else 0.0), WALL_SIZE.z), Color(tone, tone, 1.0), 0.09)
 				x += 0.62
 		_wall_mesh = k.to_mesh()

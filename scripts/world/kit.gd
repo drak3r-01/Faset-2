@@ -102,7 +102,79 @@ func lathe(mat: String, xf: Transform3D, profile: PackedVector2Array, sides := 8
 	return v
 
 
+## Ellipsoïde lisse ; `radii` : demi-axes.
+func ball(mat: String, xf: Transform3D, radii: Vector3, color := Color.WHITE, sides := 12) -> void:
+	var rows := maxi(sides / 2, 3)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	for i in rows:
+		for j in sides:
+			var q: Array[Vector3] = []
+			for ij: Vector2i in [Vector2i(i, j), Vector2i(i, j + 1), Vector2i(i + 1, j + 1), Vector2i(i + 1, j)]:
+				var up := PI * (float(ij.x) / rows - 0.5)
+				var a := TAU * ij.y / sides
+				q.append(Vector3(cos(a) * cos(up), sin(up), sin(a) * cos(up)))
+			for t: int in ([0, 2, 3] if i == 0 else []) + ([0, 1, 2] if i == rows - 1 else []) + ([0, 1, 2, 0, 2, 3] if i > 0 and i < rows - 1 else []):
+				v.append(q[t] * radii)
+				n.append((q[t] / radii).normalized())
+	add(mat, xf, v, n, color)
+
+
+## Membre arrondi de a à b : cône terminé par deux boules.
+func limb(mat: String, a: Vector3, b: Vector3, ra: float, rb: float, color := Color.WHITE, sides := 10) -> void:
+	var dir := (b - a).normalized()
+	var turn := Basis(Quaternion(Vector3.UP, dir)) if dir.y > -0.999 else Basis(Vector3.RIGHT, PI)
+	var length := a.distance_to(b)
+	var prof := PackedVector2Array()
+	for i in 4:
+		var t := PI * 0.5 * i / 3.0
+		prof.append(Vector2(sin(t) * ra, -cos(t) * ra))
+	for i in 4:
+		var t := PI * 0.5 * i / 3.0
+		prof.append(Vector2(cos(t) * rb, length + sin(t) * rb))
+	lathe(mat, Transform3D(turn, a), prof, sides, color, true)
+
+
+## Peau facettée tendue entre des anneaux superposés, de bas en haut.
+func skin(mat: String, xf: Transform3D, rings: Array[PackedVector3Array], color := Color.WHITE) -> PackedVector3Array:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var sides := rings[0].size()
+	var closed: Array[PackedVector3Array] = [PackedVector3Array()]
+	closed[0].resize(sides)
+	closed[0].fill(_middle(rings[0]))  # le dessous est toujours fermé
+	closed.append_array(rings)
+	var tip := PackedVector3Array()
+	tip.resize(sides)
+	tip.fill(_middle(rings[-1]))
+	closed.append(tip)
+	for k in closed.size() - 1:
+		for s in sides:
+			var s2 := (s + 1) % sides
+			for t: Array in [[closed[k][s], closed[k][s2], closed[k + 1][s2]], [closed[k][s], closed[k + 1][s2], closed[k + 1][s]]]:
+				var flat: Vector3 = (t[2] - t[0]).cross(t[1] - t[0])
+				if flat.length_squared() < 1e-8:
+					continue
+				flat = flat.normalized()
+				for p: Vector3 in t:  # arêtes à peine adoucies
+					v.append(p)
+					n.append((flat + Vector3(p.x, 0.0, p.z).normalized() * 0.3).normalized())
+	add(mat, xf, v, n, color)
+	return v
+
+
+static func _middle(ring: PackedVector3Array) -> Vector3:
+	var sum := Vector3.ZERO
+	for p in ring:
+		sum += p
+	return sum / ring.size()
+
+
 func add(mat: String, xf: Transform3D, v: PackedVector3Array, n: PackedVector3Array, color: Color) -> void:
+	if (mat == "snow" or mat == "ice") and not Biome.snowy():
+		return  # ni neige sur les toits ni glaçons ; « powder » reste blanc partout
+	if mat == "wood" and not Biome.snowy():
+		mat = "board"  # la texture « wood » a de la neige peinte entre les planches
 	var key := "%s|%d|%d" % [mat, floori(xf.origin.x / CHUNK), floori(xf.origin.z / CHUNK)]
 	var b: Buffer = _buffers.get(key)
 	if b == null:

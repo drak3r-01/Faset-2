@@ -10,7 +10,7 @@ var _hands := Node3D.new()
 var _right := Node3D.new()
 var _left := Node3D.new()
 var _ball := MeshInstance3D.new()
-var _built_for := Color.TRANSPARENT
+var _built_for := ""
 var _bob := 0.0
 var _swing := 0.0
 var _shake := 0.0
@@ -36,7 +36,8 @@ func _ready() -> void:
 	_right.add_child(_ball)
 	_ball.position = Vector3(-0.02, 0.095, -0.05)
 	game.hurt.connect(func(_from: Vector3) -> void: _shake = 1.0)
-	game.hit_landed.connect(func(_d: float, killed: bool) -> void: _kick = 1.0 if killed else 0.4)
+	game.shake.connect(func(strength: float) -> void: _shake = maxf(_shake, strength))
+	game.hit_landed.connect(func(_d: float, killed: bool, _head: bool, _victim: Player) -> void: _kick = 1.0 if killed else 0.4)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -51,8 +52,10 @@ func follow(dt: float) -> void:
 	var p := game.me
 	if p == null:
 		return
-	if p.color != _built_for:
-		_build_hands(p.color)
+	var look := "%s|%d" % [p.color.to_html(), p.kind]
+	if look != _built_for:
+		_built_for = look
+		_build_hands(p.color, p.kind)
 	_hands.visible = p.alive
 	_shake = move_toward(_shake, 0.0, dt * 3.5)
 	_kick = move_toward(_kick, 0.0, dt * 5.0)
@@ -97,8 +100,7 @@ func _animate_hands(p: Player, dt: float, bob: Vector2) -> void:
 	_ball.scale = Vector3.ONE * (0.5 + p.charge * 0.75) * (1.0 - clampf(reload, 0.0, 0.6))
 
 
-func _build_hands(color: Color) -> void:
-	_built_for = color
+func _build_hands(color: Color, kind: int) -> void:
 	for hand: Node3D in [_right, _left]:
 		for c in hand.get_children():
 			if c != _ball:
@@ -106,15 +108,14 @@ func _build_hands(color: Color) -> void:
 		var side := 1.0 if hand == _right else -1.0
 		var k := Kit.new()
 		k.fine = true
-		var arm := Transform3D(Basis.from_euler(Vector3(0.5, side * 0.25, 0)), Vector3.ZERO)
-		k.box("t", arm.translated_local(Vector3(0, -0.03, 0.27)), Vector3(0.15, 0.15, 0.42), color, 0.06)
-		k.box("t", arm.translated_local(Vector3(0, -0.02, 0.09)), Vector3(0.18, 0.18, 0.09), Color(0.96, 0.97, 1), 0.04)
-		k.box("t", arm, Vector3(0.14, 0.12, 0.19), color.darkened(0.35), 0.055)
-		k.box("t", arm.translated_local(Vector3(-side * 0.08, 0.05, -0.01)), Vector3(0.055, 0.1, 0.07), color.darkened(0.35), 0.025)
+		PlayerModel.arm_shape(k, color, kind)
 		var mi := MeshInstance3D.new()
 		mi.mesh = k.to_mesh()
 		mi.material_override = _hand_material()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# le bras pend vers -Y dans le modèle : ici il pointe vers l'avant
+		mi.transform = Transform3D(Basis.from_euler(Vector3(0.5, side * 0.25, 0)) * Basis(Vector3.RIGHT, PI / 2) * Basis().scaled(Vector3(side, 1, 1) * 1.25), Vector3.ZERO)
+		mi.position = mi.basis * Vector3(0, 0.54, 0)
 		hand.add_child(mi)
 
 

@@ -36,7 +36,11 @@ var peer := 0  ## identifiant réseau, 0 pour un bot
 var nick := ""
 var team := -1
 var color := Color.WHITE
+var kind := 0  ## classe, voir Kinds
+var next_kind := 0  ## classe choisie pour la prochaine apparition
+var max_hp := 100.0
 var kills := 0
+var streak := 0
 var deaths := 0
 var hp := 100.0
 var alive := false
@@ -52,11 +56,17 @@ var want_throw := false
 var want_heavy := false
 var want_reload := false
 var want_wall := false
+var want_power := false
 
 var ammo := AMMO
 var reload_left := 0.0
 var charge := 0.0
 var wall_left := 0.0
+var power_left := 0.0
+var burst_until := 0.0  ## rafale de l'artilleur
+var slow_until := 0.0
+var bonus := ""  ## cadeau en cours, voir Stakes
+var bonus_until := 0.0
 var low := false
 var sliding := false
 var on_ice := false
@@ -74,7 +84,12 @@ var label := Label3D.new()
 var _prev := Vector3.ZERO
 var _throw_left := 0.0
 var _slide_left := 0.0
+var _spray := Fx.spray()
 var _air_time := 0.0
+var _jumps := 0
+var _jump_held := false
+var _dash_left := 0.0
+var _dash := Vector3.ZERO
 var _jump_buffer := 0.0
 var _net_floor := true
 var _step := 0.0
@@ -94,7 +109,6 @@ func _ready() -> void:
 	_collider.shape = _capsule
 	_collider.position.y = HEIGHT * 0.5
 	add_child(_collider)
-	model.setup(color, pid)
 	model.top_level = true
 	add_child(model)
 	label.text = nick
@@ -107,7 +121,7 @@ func _ready() -> void:
 	label.modulate = color.lightened(0.5)
 	label.visibility_range_end = 60.0
 	model.add_child(label)
-	visible = false
+	add_child(_spray)
 	model.visible = false
 
 
@@ -115,15 +129,22 @@ func simulated() -> bool:
 	return local or brain != null
 
 
-func spawn(pos: Vector3, facing: float) -> void:
+func spawn(pos: Vector3, facing: float, kind_ := 0) -> void:
+	set_kind(kind_)
 	global_position = pos
 	_prev = pos
 	velocity = Vector3.ZERO
 	motion = Vector3.ZERO
 	yaw = facing
 	pitch = 0.0
-	hp = 100.0
-	ammo = AMMO
+	hp = max_hp
+	ammo = max_ammo()
+	power_left = minf(power_left, 3.0)
+	burst_until = 0.0
+	slow_until = 0.0
+	bonus = ""
+	_dash_left = 0.0
+	streak = 0
 	reload_left = 0.0
 	charge = 0.0
 	cold = 0.0
@@ -144,6 +165,44 @@ func die() -> void:
 	model.visible = false
 	respawn_in = Game.RESPAWN
 	charge = 0.0
+
+
+func set_kind(value: int) -> void:
+	kind = clampi(value, 0, Kinds.LIST.size() - 1)
+	max_hp = stat("hp", 100.0)
+	model.setup(color, pid, kind)
+
+
+func stat(key: String, fallback: Variant) -> Variant:
+	return Kinds.stat(kind, key, fallback)
+
+
+func max_ammo() -> int:
+	return stat("ammo", AMMO)
+
+
+func has_bonus(id: String) -> bool:
+	return bonus == id and game.now < bonus_until
+
+
+func throw_delay() -> float:
+	return THROW_DELAY * (0.42 if game.now < burst_until else 1.0)
+
+
+func pace() -> float:
+	return float(stat("speed", 1.0)) * (0.55 if game.now < slow_until else 1.0) * (1.28 if has_bonus("turbo") else 1.0)
+
+
+## Élan imposé par un pouvoir : `time` secondes sans pesanteur.
+func dash(push: Vector3, time: float) -> void:
+	_dash = push
+	_dash_left = time
+	sliding = false
+
+
+## Largeur du corps par rapport à un joueur normal.
+func bulk() -> float:
+	return stat("size", 1.0)
 
 
 func height_now() -> float:
@@ -182,8 +241,11 @@ func _process(dt: float) -> void:
 	if not alive:
 		return
 	model.global_position = smooth_pos()
+	_spray.emitting = alive and sliding and is_on_floor()
+	_spray.rotation.y = yaw
 	if model.visible:
 		model.rotation.y = yaw
+		model.glow(game.now < burst_until or bonus != "" and game.now < bonus_until, game.now < slow_until)
 		model.animate(dt, Vector2(motion.x, motion.z).length(), pitch, grounded(), low, charge)
 		label.visible = team >= 0 and game.me != null and team == game.me.team
 	eye = lerpf(eye, height_now() - 0.16, 1.0 - exp(-dt * 16.0))
@@ -208,6 +270,7 @@ func _idle() -> void:
 	want_heavy = false
 	want_wall = false
 	want_reload = false
+	want_power = false
 
 
 func _read_input() -> void:
@@ -221,6 +284,7 @@ func _read_input() -> void:
 	want_heavy = Input.is_action_pressed("heavy")
 	want_reload = Input.is_action_pressed("reload")
 	want_wall = Input.is_action_pressed("wall")
+	want_power = Input.is_action_pressed("power")
 
 
 func look(relative: Vector2) -> void:
@@ -242,6 +306,14 @@ func _move(dt: float) -> void:
 
 	var dir := (Basis(Vector3.UP, yaw) * Vector3(wish.x, 0, -wish.y)).limit_length()
 	var flat := Vector3(velocity.x, 0, velocity.z)
+	var run := RUN * pace()
+	if _dash_left > 0.0:
+		_dash_left -= dt
+		velocity = _dash
+		move_and_slide()
+		if _dash_left <= 0.0:
+			velocity = _dash.limit_length(MAX_SPEED * 0.75)
+		return
 
 	if want_low and not low:
 		_set_low(true)
@@ -263,16 +335,16 @@ func _move(dt: float) -> void:
 			velocity.y = JUMP * 0.85
 	elif floor_ and _jump_buffer <= 0.0:
 		if sliding:
-			flat = _accelerate(flat, dir, RUN * 0.5, 3.0, dt)
+			flat = _accelerate(flat, dir, run * 0.5, 3.0, dt)
 			flat *= exp(-SLIDE_FRICTION * dt)
 			var downhill := get_floor_normal()
 			flat += Vector3(downhill.x, 0, downhill.z) * GRAVITY * 0.75 * dt
 		else:
 			var grip := ICE_FRICTION if on_ice else FRICTION
 			flat *= maxf(1.0 - grip * dt, 0.0)
-			flat = _accelerate(flat, dir, CRAWL if low else RUN, ACCEL * (0.22 if on_ice else 1.0), dt)
+			flat = _accelerate(flat, dir, CRAWL if low else run, ACCEL * (0.22 if on_ice else 1.0), dt)
 	else:
-		flat = _accelerate(flat, dir, RUN, AIR_ACCEL, dt)
+		flat = _accelerate(flat, dir, run, AIR_ACCEL, dt)
 
 	# au-delà de la limite de jeu : la neige profonde ralentit puis repousse
 	var beyond := map.outside(global_position)
@@ -289,9 +361,19 @@ func _move(dt: float) -> void:
 			_jump_buffer = 0.0
 			_air_time = 1.0
 			sliding = false
+			_jumps = 1
 			game.sound("jump", self, 0.5)
+		elif want_jump and not _jump_held and not floor_ and _air_time > 0.12 and _jumps < int(stat("jumps", 1)):
+			velocity.y = JUMP * 0.95
+			_jumps += 1
+			_jump_buffer = 0.0
+			game.fx.burst(global_position, Vector3.DOWN, 0.8)
+			game.sound("jump", self, 0.6)
 		elif not floor_:
-			velocity.y = maxf(velocity.y - GRAVITY * dt, -45.0)
+			velocity.y = maxf(velocity.y - GRAVITY * float(Biome.current.gravity) * dt, -45.0)
+	_jump_held = want_jump
+	if floor_ and velocity.y <= 0.0:
+		_jumps = 0
 	move_and_slide()
 	if global_position.y < -80.0:  # filet de sécurité : jamais sous le décor
 		global_position.y = map.terrain.height(global_position.x, global_position.z) + 1.0
@@ -334,29 +416,36 @@ func _footsteps(dt: float) -> void:
 func _act(dt: float) -> void:
 	_throw_left = maxf(_throw_left - dt, 0.0)
 	wall_left = maxf(wall_left - dt, 0.0)
+	power_left = maxf(power_left - dt, 0.0)
+	if want_power and power_left <= 0.0 and game.powers.use(self):
+		power_left = stat("cooldown", 10.0)
+	if want_wall and wall_left <= 0.0:
+		wall_left = stat("wall", WALL_PAUSE)
+		game.build_wall(self)
+	if game.now < burst_until:
+		reload_left = 0.0
+		ammo = maxi(ammo, 1)
 	if reload_left > 0.0:
 		reload_left -= dt
 		if reload_left <= 0.0:
-			ammo = AMMO
+			ammo = max_ammo()
 		return
 	if want_heavy and ammo >= 1 and _throw_left <= 0.0:
-		charge = minf(charge + dt / HEAVY_TIME, 1.0)
+		charge = minf(charge + dt / float(stat("heavy", HEAVY_TIME)), 1.0)
 	elif charge > 0.0:
 		_throw(charge)
 		charge = 0.0
 	elif want_throw and ammo > 0 and _throw_left <= 0.0:
 		_throw(0.0)
-	if want_wall and wall_left <= 0.0:
-		wall_left = WALL_PAUSE
-		game.build_wall(self)
-	if ammo <= 0 or (want_reload and ammo < AMMO and charge <= 0.0):
+	if ammo <= 0 or (want_reload and ammo < max_ammo() and charge <= 0.0):
 		reload_left = RELOAD_TIME
 		game.sound("reload", self, 0.8)
 
 
 func _throw(power: float) -> void:
-	_throw_left = THROW_DELAY + power * 0.2
-	ammo = maxi(ammo - (HEAVY_COST if power > 0.5 else 1), 0)
+	_throw_left = throw_delay() + power * 0.2
+	if game.now >= burst_until:
+		ammo = maxi(ammo - (HEAVY_COST if power > 0.5 else 1), 0)
 	game.throw_ball(self, eye_pos(), aim(), power)
 
 

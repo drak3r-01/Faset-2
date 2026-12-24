@@ -7,7 +7,7 @@ func _ready() -> void:
 	var a := {"map": "0", "mode": "0", "wait": "5", "q": "2", "out": "", "keys": "", "yaw": "", "page": "", "fill": "8", "pause": ""}
 	for arg in OS.get_cmdline_user_args():
 		a[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
-	Settings.quality = int(a.q) as Settings.Quality
+	Settings.quality = Settings.Quality.LOW  # le jeu tourne vite, la qualité demandée ne sert qu'à la photo
 	Settings.show_fps = true
 	var main: Node = load("res://main.tscn").instantiate()
 	add_child(main)
@@ -29,6 +29,7 @@ func _ready() -> void:
 		Input.action_press(key)
 	var game: Game = main.game
 	var left := float(a.wait)
+	get_viewport().disable_3d = true  # rien à dessiner avant la photo : le rendu logiciel est lent
 	while left > 0.0:
 		await get_tree().process_frame
 		left -= get_process_delta_time()
@@ -56,7 +57,13 @@ func _ready() -> void:
 				break
 	if a.pause != "":
 		main.menu.open(true)
+	get_viewport().disable_3d = false
 	if a.out != "":
+		Settings.quality = int(a.q) as Settings.Quality
+		Settings.apply()
+		get_tree().paused = true
+		for i in 8:
+			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(a.out)
 	if game.me:

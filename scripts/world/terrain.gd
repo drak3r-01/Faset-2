@@ -3,7 +3,8 @@ extends Node3D
 ## Relief : une seule surface continue, fine dans la zone de jeu puis de plus en
 ## plus large jusqu'à l'horizon. Aucune bordure visible.
 
-const HORIZON := 480.0
+const HORIZON := 620.0
+const SECTORS := 241
 const MARGIN := 30.0  ## zone solide au-delà de la limite de jeu
 
 var water_level := -1000.0
@@ -32,9 +33,13 @@ func setup(data: Dictionary, seed_: int) -> void:
 	_bumps.fractal_octaves = 3
 	_wobble.frequency = 0.05
 	_wobble.fractal_octaves = 2
-	_ridges.frequency = 0.0075
+	_ridges.frequency = 0.0042
 	_ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	_ridges.fractal_octaves = 4
+	_ridges.fractal_gain = 0.42
+	_ridges.domain_warp_enabled = true
+	_ridges.domain_warp_amplitude = 38.0
+	_ridges.domain_warp_frequency = 0.009
 	for f: Dictionary in t.get("shapes", []):
 		_features.append(_prepare(f))
 	var w: Dictionary = data.get("water", {})
@@ -49,14 +54,15 @@ func outside(x: float, z: float) -> float:
 
 
 func height(x: float, z: float) -> float:
-	return _height(x, z).x
+	return sample(x, z).x
 
 
-## (hauteur, chemin) au point donné.
-func _height(x: float, z: float) -> Vector2:
+## (hauteur, chemin, pavés) au point donné.
+func sample(x: float, z: float) -> Vector3:
 	var p := Vector2(x, z)
 	var h := _bumps.get_noise_2d(x, z) * _bump_height
 	var path := 0.0
+	var paved := 0.0
 	var e := outside(x, z)
 	if e > 4.0:
 		h = _backdrop(h, x, z, e - 4.0)
@@ -90,7 +96,8 @@ func _height(x: float, z: float) -> Vector2:
 			var m := 1.0 - smoothstep(0.0, f.blend, d)
 			h = lerpf(h, level + h * f.keep, m)
 			path = maxf(path * (1.0 - m), m * f.path)
-	return Vector2(h, path)
+			paved = maxf(paved * (1.0 - m), m * f.paved)
+	return Vector3(h, path, paved)
 
 
 func _backdrop(h: float, x: float, z: float, e: float) -> float:
@@ -102,15 +109,27 @@ func _backdrop(h: float, x: float, z: float, e: float) -> float:
 		"valley":  # sommet : le vide tout autour, et d'autres sommets au loin
 			var far := smoothstep(110.0, 330.0, e)
 			return lerpf(h, -45.0 + ridge * 14.0, smoothstep(0.0, 70.0, e)) + far * ridge * _horizon_height * 1.7
-	var rise := smoothstep(0.0, 230.0, e)
-	return h + rise * _horizon_height * (0.15 + ridge * 1.15) + minf(e, 40.0) * 0.18 * (0.4 + ridge)
+		"mesa":  # canyon : buttes à sommet plat, de plus en plus hautes
+			var wall := smoothstep(0.5, 0.56, ridge) * 0.55 + smoothstep(0.68, 0.72, ridge) * 0.45
+			return h + smoothstep(8.0, 50.0, e) * _horizon_height * (0.1 + wall * (0.35 + 0.65 * smoothstep(50.0, 260.0, e)))
+		"hills":  # collines douces à perte de vue
+			var round_ := _bumps.get_noise_2d(x * 0.32, z * 0.32) * 0.5 + 0.5
+			return h + smoothstep(0.0, 160.0, e) * _horizon_height * (0.25 + round_ * 0.75) + smoothstep(230.0, 520.0, e) * _horizon_height * ridge
+		"craters":  # plaine lunaire : bourrelets de cratères, montagnes usées au loin
+			var rim := absf(_bumps.get_noise_2d(x * 0.45, z * 0.45))
+			return h + smoothstep(0.0, 60.0, e) * (exp(-rim * rim * 90.0) * _horizon_height * 0.16) + smoothstep(120.0, 480.0, e) * _horizon_height * pow(ridge, 1.4)
+	# contreforts boisés, puis deux rangées de sommets de plus en plus hauts
+	var hills := smoothstep(0.0, 90.0, e) * _horizon_height * 0.16
+	var peaks := smoothstep(70.0, 260.0, e) * _horizon_height * pow(ridge, 1.6) * 1.25
+	var far := smoothstep(260.0, 520.0, e) * _horizon_height * (0.25 + ridge * 0.5)
+	return h + hills * (0.6 + ridge * 0.6) + peaks + far
 
 
 func _prepare(f: Dictionary) -> Dictionary:
 	var out := {
 		"y": float(f.get("y", 0.0)), "blend": clampf(float(f.get("blend", 6.0)), 0.1, 80.0),
 		"rough": clampf(float(f.get("rough", 2.0)), 0.0, 10.0), "keep": clampf(float(f.get("keep", 0.25)), 0.0, 1.0),
-		"path": clampf(float(f.get("path", 0.0)), 0.0, 1.0), "radius": clampf(float(f.get("radius", 8.0)), 0.0, 200.0),
+		"path": clampf(float(f.get("path", 0.0)), 0.0, 1.0), "paved": clampf(float(f.get("paved", 0.0)), 0.0, 1.0), "radius": clampf(float(f.get("radius", 8.0)), 0.0, 200.0),
 	}
 	var reach: float = out.blend + out.rough
 	if f.has("points"):
@@ -160,29 +179,28 @@ static func grid_lines(inner: int, step: float, growth: float) -> PackedFloat32A
 
 func build(body: StaticBody3D) -> void:
 	var inner := ceili(maxf(half.x, half.y) + MARGIN)
-	var lines := grid_lines(inner, 1.0, 1.11)
-	var count := lines.size()
-	var rows: Array[PackedVector2Array] = []
-	rows.resize(count)
-	# le calcul des hauteurs est réparti sur tous les cœurs du processeur
-	var work := func(j: int) -> void:
-		var row := PackedVector2Array()
-		row.resize(count)
-		for i in count:
-			row[i] = _height(lines[i], lines[j])
-		rows[j] = row
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, count, -1, true))
-
+	var n := inner * 2 + 1
+	var near := _sample_all(n, n, func(i: int, j: int) -> Vector2: return Vector2(i - inner, j - inner))
 	if DisplayServer.get_name() != "headless":
-		_build_mesh(lines, rows)
+		_build_mesh(near, func(i: int, j: int) -> Vector2: return Vector2(i - inner, j - inner))
+		# au loin, des anneaux : mailles régulières dans toutes les directions
+		var rings := PackedFloat32Array([inner * 0.97])
+		while rings[-1] < HORIZON * 1.35:
+			rings.append(rings[-1] * 1.045 + 1.0)
+		var polar := func(i: int, j: int) -> Vector2: return Vector2.from_angle(-TAU * i / (SECTORS - 1)) * rings[j]
+		var far := _sample_all(SECTORS, rings.size(), polar)
+		for j in rings.size():
+			for i in SECTORS:
+				var p: Vector2 = polar.call(i, j)
+				if maxf(absf(p.x), absf(p.y)) < inner:
+					far[j][i].x -= 0.8  # glissé sous la grille fine
+		_build_mesh(far, polar)
 
-	var first := lines.find(float(-inner + 1))
-	var n := (inner - 1) * 2 + 1
 	var heights := PackedFloat32Array()
 	heights.resize(n * n)
 	for j in n:
 		for i in n:
-			heights[j * n + i] = rows[first + j][first + i].x
+			heights[j * n + i] = near[j][i].x
 	var shape := HeightMapShape3D.new()
 	shape.map_width = n
 	shape.map_depth = n
@@ -192,36 +210,51 @@ func build(body: StaticBody3D) -> void:
 	body.add_child(cs)
 
 
-func _build_mesh(lines: PackedFloat32Array, rows: Array[PackedVector2Array]) -> void:
-	var count := lines.size()
+## Relief en chaque nœud d'une grille, calculé sur tous les cœurs du processeur.
+func _sample_all(cols: int, count: int, at: Callable) -> Array[PackedVector3Array]:
+	var rows: Array[PackedVector3Array] = []
+	rows.resize(count)
+	var work := func(j: int) -> void:
+		var row := PackedVector3Array()
+		row.resize(cols)
+		for i in cols:
+			var p: Vector2 = at.call(i, j)
+			row[i] = sample(p.x, p.y)
+		rows[j] = row
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, count, -1, true))
+	return rows
+
+
+func _build_mesh(rows: Array[PackedVector3Array], at: Callable) -> void:
+	var count := rows.size()
+	var cols := rows[0].size()
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
 	var idx := PackedInt32Array()
-	v.resize(count * count)
-	n.resize(count * count)
-	c.resize(count * count)
-	idx.resize((count - 1) * (count - 1) * 6)
+	v.resize(count * cols)
+	n.resize(count * cols)
+	c.resize(count * cols)
+	idx.resize((count - 1) * (cols - 1) * 6)
+	for j in count:
+		for i in cols:
+			var p: Vector2 = at.call(i, j)
+			v[j * cols + i] = Vector3(p.x, rows[j][i].x, p.y)
+			c[j * cols + i] = Color(rows[j][i].y, rows[j][i].z, 0)
 	var k := 0
 	for j in count:
-		var up := rows[maxi(j - 1, 0)]
-		var down := rows[mini(j + 1, count - 1)]
-		var dz := lines[mini(j + 1, count - 1)] - lines[maxi(j - 1, 0)]
-		var row := rows[j]
-		for i in count:
-			var at := j * count + i
-			var l := maxi(i - 1, 0)
-			var r := mini(i + 1, count - 1)
-			v[at] = Vector3(lines[i], row[i].x, lines[j])
-			n[at] = Vector3((row[l].x - row[r].x) / (lines[r] - lines[l]), 1.0, (up[i].x - down[i].x) / dz).normalized()
-			c[at] = Color(row[i].y, 0, 0)
-			if i < count - 1 and j < count - 1:
-				idx[k] = at
-				idx[k + 1] = at + 1
-				idx[k + 2] = at + count
-				idx[k + 3] = at + 1
-				idx[k + 4] = at + count + 1
-				idx[k + 5] = at + count
+		for i in cols:
+			var here := j * cols + i
+			var side := v[j * cols + mini(i + 1, cols - 1)] - v[j * cols + maxi(i - 1, 0)]
+			var along := v[mini(j + 1, count - 1) * cols + i] - v[maxi(j - 1, 0) * cols + i]
+			n[here] = along.cross(side).normalized()
+			if i < cols - 1 and j < count - 1:
+				idx[k] = here
+				idx[k + 1] = here + 1
+				idx[k + 2] = here + cols
+				idx[k + 3] = here + 1
+				idx[k + 4] = here + cols + 1
+				idx[k + 5] = here + cols
 				k += 6
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -233,9 +266,17 @@ func _build_mesh(lines: PackedFloat32Array, rows: Array[PackedVector2Array]) -> 
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/terrain.gdshader")
-	for id: String in ["snow", "rock"]:
-		mat.set_shader_parameter(id + "_tex", load("res://assets/%s.png" % id))
-		mat.set_shader_parameter(id + "_n", load("res://assets/%s_n.png" % id))
+	var b := Biome.current
+	for pair: Array in [["snow", b.ground], ["path", b.path], ["rock", "rock"], ["cobble", "cobble"], ["low", b.low]]:
+		if pair[1] != "":
+			mat.set_shader_parameter(pair[0] + "_tex", load("res://assets/%s.png" % pair[1]))
+			mat.set_shader_parameter(pair[0] + "_n", load("res://assets/%s_n.png" % pair[1]))
+	mat.set_shader_parameter("path_tint", b.path_tint)
+	mat.set_shader_parameter("rock_tint", b.rock_tint)
+	mat.set_shader_parameter("low_top", water_level + float(b.low_top) if b.low != "" else -1000.0)
+	mat.set_shader_parameter("glitter", 1.0 if b.snowy else 0.0)
+	mat.set_shader_parameter("strata", b.get("strata", 0.0))
+	mat.set_shader_parameter("far_rock", (b.horizon as Color).lerp(b.rock_tint * Color(0.3, 0.3, 0.3), 0.65))
 	mat.set_shader_parameter("noise_tex", load("res://assets/noise.png"))
 	mat.set_shader_parameter("water_level", water_level if not frozen else -1000.0)
 	var mi := MeshInstance3D.new()
@@ -292,6 +333,8 @@ func build_water(slippery: StaticBody3D, tint: Color) -> void:
 		mat.shader = load("res://shaders/water.gdshader")
 		mat.set_shader_parameter("waves_n", load("res://assets/waves_n.png"))
 		mat.set_shader_parameter("noise_tex", load("res://assets/noise.png"))
+		mat.set_shader_parameter("shallow", Biome.current.shallow)
+		mat.set_shader_parameter("deep", Biome.current.deep)
 		mat.set_shader_parameter("reflections", Settings.quality >= Settings.Quality.HIGH)
 		mi.material_override = mat
 	add_child(mi)
