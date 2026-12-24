@@ -19,7 +19,7 @@ const SNOW := {
 const LIST := {
 	"snow": {},
 	"island": {
-		"tones": {"rock": Color(1.95, 1.3, 0.8), "stone": Color(1.5, 1.25, 0.95), "cobble": Color(1.5, 1.25, 0.95), "bark": Color(2.6, 2.1, 1.5)},
+		"tones": {"rock": Color(1.95, 1.3, 0.8), "stone": Color(1.5, 1.25, 0.95), "cobble": Color(1.5, 1.25, 0.95), "bark": Color(1.9, 1.5, 1.1)},
 		"snowy": false, "ground": "lawn", "low": "sand", "low_top": 1.5, "path": "sand", "path_tint": Color(1, 1, 1), "rock_tint": Color(1.7, 1.2, 0.8),
 		"fall": "", "drift": Color(1, 0.95, 0.8), "drift_amount": 0.0, "ambience": "waves", "cold": false, "mist": 0.35,
 		"top": Color(0.03, 0.34, 0.86), "horizon": Color(0.56, 0.86, 0.98), "gold": Color(1.0, 0.68, 0.5), "veil": Color(0.8, 0.88, 0.94),
@@ -30,7 +30,7 @@ const LIST := {
 		"scatter": [["pebble", 1, 0.06, 0.2]], "tint": Color(1.0, 0.98, 0.9),
 	},
 	"west": {
-		"tones": {"rock": Color(2.7, 0.8, 0.36), "stone": Color(1.6, 1.05, 0.7), "cobble": Color(1.6, 1.05, 0.7), "bark": Color(2.6, 2.1, 1.7)},
+		"tones": {"rock": Color(1.85, 0.8, 0.45), "stone": Color(1.6, 1.05, 0.7), "cobble": Color(1.6, 1.05, 0.7), "bark": Color(2.6, 2.1, 1.7)},
 		"snowy": false, "ground": "dirt", "low": "", "path": "earth", "path_tint": Color(1.25, 1.02, 0.86), "rock_tint": Color(1.5, 0.82, 0.55), "strata": 1.0,
 		"fall": "dust", "drift": Color(0.95, 0.68, 0.45), "drift_amount": 1.3, "ambience": "wind", "cold": false, "mist": 0.7,
 		"top": Color(0.1, 0.4, 0.74), "horizon": Color(0.98, 0.8, 0.6), "gold": Color(1.0, 0.56, 0.32), "veil": Color(0.86, 0.6, 0.4),

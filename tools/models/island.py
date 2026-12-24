@@ -225,6 +225,14 @@ def galleon(m):
         both(m, "board", (-8.8, DK + 1.7, s * 2.45), (4.2, 2.2, 0.16), tint(HULL, 0.9), bevel=0.02)
         m.box("board", (-8.8, DK + 2.85, s * 2.5), (4.4, 0.16, 0.24), GOLD, bevel=0.03)
     both(m, "board", (-10.95, DK + 1.2, 0), (0.18, 4.4, 5.0), tint("b0402c"), bevel=0.02)
+    w, sheer = hull_section(0.0)
+    for i in range(9):  # tableau arrière : ferme la coque sous le château
+        y = -1.25 + i * 0.31
+        t = (y + 1.45) / (DK + 2.2 + sheer)
+        ww = w * (0.35 + 0.65 * min(t * 1.5, 1) ** 0.6)
+        m.box("board", (-10.92, y + 0.15, 0), (0.16, 0.32, 2 * ww), tint(HULL, rng.uniform(0.75, 1.0)), bevel=0.02)
+    m.solid((-10.92, 0.1, 0), (0.18, 2.8, 2 * w * 0.9))
+    m.box("board", (-11.25, 0.2, 0), (0.6, 3.4, 0.16), tint(HULL, 0.8), bevel=0.03)  # gouvernail
     for z in (-1.5, 0, 1.5):
         with m.at((-11.06, DK + 1.7, z), turn(-90)):
             window(m, 0.8, 1.1, GOLD, bars=(1, 2), depth=0.2, back=False)
