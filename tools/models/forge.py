@@ -246,7 +246,7 @@ class Model:
             rings = [[(math.cos(math.tau * s / sides) * a, y, math.sin(math.tau * s / sides) * a) for s in range(sides)] for a, y in prof]
             self.skin(mat, [[r @ np.array(p) + np.array(base, float) for p in q] for q in rings], color)
 
-    def skin(self, mat, rings, color=(1, 1, 1), flip=False):
+    def skin(self, mat, rings, color=(1, 1, 1)):
         """Peau fermée sur des anneaux de même taille, lissée, bouts bouchés."""
         m = len(rings[0])
         v = [p for q in rings for p in q]
@@ -260,7 +260,7 @@ class Model:
         for s in range(m):
             f.append((k, s, (s + 1) % m))
             f.append((k + 1, k - m + (s + 1) % m, k - m + s))
-        if flip:
+        if sum(np.dot(v[q[0]], np.cross(v[q[i]], v[q[i + 1]])) for q in f for i in range(1, len(q) - 1)) < 0:
             f = [q[::-1] for q in f]
         t = TILING.get(mat, 0.4)
         self.add(mat, v, f, None, [(p[0] * t, p[2] * t) for p in v], color)
@@ -300,8 +300,7 @@ class Model:
         for a, b in zip(rim, rim[1:] + rim[:1]):
             f.append((a, b, b + k, a + k))
         v = lo + hi
-        up = np.cross(v[f[0][1]] - v[f[0][0]], v[f[0][2]] - v[f[0][0]])
-        if up[1] < 0:
+        if sum(np.dot(v[q[0]], np.cross(v[q[i]], v[q[i + 1]])) for q in f for i in range(1, len(q) - 1)) < 0:
             f = [q[::-1] for q in f]
         t = TILING.get(mat, 0.4)
         self.add(mat, v, f, None, [(p[0] * t, p[2] * t) for p in v], color)

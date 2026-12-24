@@ -476,8 +476,20 @@ def sounds():
     wav("fair", s, 0.5)
 
 
+def board():
+    """Bois clair tiré des planches peintes : les couleurs données aux pièces restent vives."""
+    a = np.asarray(Image.open(OUT / "floor.png").convert("RGB")).astype(float) / 255
+    g = a.mean(2, keepdims=True)
+    a = a / a.mean((0, 1)) * .3 + g / g.mean() * .7
+    a = np.clip(.8 * a ** .62, 0, 1)
+    Image.fromarray((a * 255).astype(np.uint8)).save(OUT / "board.png")
+    (OUT / "board_n.png").write_bytes((OUT / "floor_n.png").read_bytes())
+    register("board")
+    register("board_n", 2)
+
+
 if __name__ == "__main__":
-    for i, (name, make) in enumerate({"sols": grounds, "plantes": plants, "sons": sounds}.items()):
+    for i, (name, make) in enumerate({"sols": grounds, "plantes": plants, "sons": sounds, "bois": board}.items()):
         if len(sys.argv) < 2 or name in sys.argv[1:]:
             rng = np.random.default_rng(21 + i)
             make()

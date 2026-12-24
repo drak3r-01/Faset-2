@@ -9,6 +9,7 @@ const WORLD := {
 	"lake": ["ice", 0.09, 0.04, 0.25, 0.12, 1.0],
 	"wood": ["wood", 0.55, 0.8, 1.0, 0.7, 0.0],
 	"floor": ["floor", 0.55, 0.75, 0.0, 0.7, 0.0],  # planches à l'abri : jamais de neige
+	"board": ["board", 0.55, 0.8, 0.8, 0.7, 0.0],  # bois clair : prend bien la couleur qu'on lui donne
 	"brick": ["brick", 0.4, 0.85, 1.0, 0.7, 0.0],
 	"stone": ["stone", 0.36, 0.8, 1.0, 0.8, 0.0],
 	"rock": ["rock", 0.17, 0.85, 1.0, 0.8, 0.0],
