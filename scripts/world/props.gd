@@ -19,9 +19,74 @@ var TYPES := {
 }
 
 
+## Modèles à partie mobile : [pièce tournante, axe, tours par minute].
+const MOVING := {"ferris_wheel": ["ferris_rotor", Vector3.BACK, 1.1], "carousel": ["carousel_top", Vector3.DOWN, 4.0], "windmill": ["windmill_wheel", Vector3.BACK, 14.0]}
+
+
+## Pièce qui tourne sans fin : décor seul, sans collision. Les nacelles restent droites.
+class Spinner extends Node3D:
+	var axis: Vector3
+	var speed: float
+	var cabins: Array[Node3D] = []
+
+	func _process(dt: float) -> void:
+		rotate_object_local(axis, speed * dt)
+		for c in cabins:
+			c.global_basis = (get_parent() as Node3D).global_basis
+
+
 func place(o: Dictionary) -> void:
 	_type = str(o.get("type", ""))
 	if TYPES.has(_type):
 		TYPES[_type].call(o)
+	elif Models.exists(_type):
+		_model(o)
 	else:
 		push_warning("Objet inconnu dans la map : « %s »" % _type)
+
+
+## Modèle 3D de models/ : ses volumes, ses lampes (light_*), sa fumée et sa partie tournante.
+func _model(o: Dictionary) -> void:
+	var xf := _frame(o)
+	var m := Models.info(_type)
+	var mi := Models.place(_type, xf, root, solid)
+	var low := AABB(Vector3.INF, Vector3.ZERO)
+	var floor_ := INF
+	var pts := PackedVector3Array()
+	for shape: Shape3D in m.shapes:
+		if shape is ConcavePolygonShape3D:
+			pts.append_array(shape.get_faces())
+	for p in pts:
+		floor_ = minf(floor_, p.y)
+	for p in pts:  # emprise au sol : ce qui descend sous 0,3 m
+		if p.y < 0.3:
+			low = low.expand(p) if low.position.is_finite() else AABB(p, Vector3.ZERO)
+	if low.position.is_finite():
+		var c := xf * Transform3D(Basis.IDENTITY, Vector3(low.get_center().x, 0, low.get_center().z))
+		_mark(c, low.size.x, low.size.z)
+		if low.size.x > 4.0 and low.size.z > 4.0:
+			_drift(c, low.size.x, low.size.z)
+		if low.size.x < 26.0:
+			for x: float in [-0.48, 0.48]:
+				for z: float in [-0.48, 0.48]:
+					_foot(c, x * low.size.x, floor_, z * low.size.z)
+	if DisplayServer.get_name() == "headless":
+		return
+	for id: String in m.points:
+		if id.begins_with("light"):
+			var color := Color(0.8, 0.92, 1.0) if Biome.current.has("space") else WARM
+			_light(xf * (m.points[id] as Vector3), color, 2.0, 8.0)
+		elif id == "smoke":
+			Fx.smoke(root, xf * (m.points[id] as Vector3))
+	if MOVING.has(_type):
+		var d: Array = MOVING[_type]
+		var s := Spinner.new()
+		s.axis = d[1]
+		s.speed = d[2] * TAU / 60.0
+		s.position = m.points.spin
+		mi.add_child(s)
+		Models.place(d[0], Transform3D.IDENTITY, s)
+		var arms: Dictionary = Models.info(d[0]).points
+		for id: String in arms:
+			if id.begins_with("cabin"):
+				s.cabins.append(Models.place("ferris_cabin", Transform3D(Basis.IDENTITY, arms[id]), s))

@@ -39,6 +39,12 @@ static func place(name: String, xf: Transform3D, parent: Node3D, body: PhysicsBo
 	return mi
 
 
+
+## Vrai si `id` est un modèle fourni. Les maps reçues du réseau passent par ici : nom simple seulement.
+static func exists(id: String) -> bool:
+	return id.is_valid_ascii_identifier() and ResourceLoader.exists("res://models/%s.glb" % id)
+
+
 ## {mesh, detail, shapes, points} : `points` donne les repères du modèle (fumée, lampes...).
 static func info(name: String) -> Dictionary:
 	var key := name if Biome.snowy() else name + "|"  # hors neige, le modèle perd sa neige et ses glaçons
