@@ -1,5 +1,6 @@
 extends Node
 ## Photo de modèles sur fond neutre : godot res://tests/models.tscn -- show=cabin cam=9,4,10 look=0,2,0 out=/tmp/a.png
+## flora=palm0,cherry0 : plantes au lieu de modèles ; biome=island : climat.
 ## show : noms séparés par des virgules, posés tous les `gap` mètres.
 
 
@@ -8,6 +9,7 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var kv := arg.split("=")
 		a[kv[0]] = kv[1]
+	Biome.use(a.get("biome", "snow"))
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_SKY
@@ -39,7 +41,7 @@ func _ready() -> void:
 		var g := MeshInstance3D.new()
 		g.mesh = PlaneMesh.new()
 		g.mesh.size = Vector2(300, 300)
-		g.material_override = Mats.world("snow")
+		g.material_override = Mats.world(Biome.current.ground)
 		world.add_child(g)
 	var names: PackedStringArray = a.show.split(",", false)
 	for i in names.size():
@@ -53,6 +55,12 @@ func _ready() -> void:
 				l.omni_range = 7.0
 				l.light_energy = 1.6
 				world.add_child(l)
+	var plants: PackedStringArray = a.get("flora", "").split(",", false)
+	var flora := Flora.new()
+	for i in plants.size():
+		flora.add(plants[i] + ("_far" if a.has("far") else ""), Transform3D(Basis(), Vector3((i - (plants.size() - 1) * 0.5) * float(a.gap), 0, 0)))
+		print(plants[i], " ", Flora.mesh(plants[i]).get_faces().size() / 3, " triangles, loin ", Flora.mesh(plants[i] + "_far").get_faces().size() / 3)
+	flora.commit(world)
 	if a.has("lift"):
 		Chairlift.build(Vector3(0, 0, 0), Vector3(0, 0, -64), 2, func(_x: float, z: float) -> float: return -z * 0.06, world, null)
 	var cam := Camera3D.new()

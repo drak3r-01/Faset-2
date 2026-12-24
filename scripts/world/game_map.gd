@@ -22,6 +22,7 @@ var _nav_mesh: NavigationMesh
 
 func build(map: Dictionary, with_nav: bool) -> void:
 	data = map
+	Biome.use(str(map.get("biome", "snow")))
 	var seed_ := hash(str(map.name)) & 0xffff
 	var solid := StaticBody3D.new()
 	var slippery := StaticBody3D.new()
@@ -48,7 +49,8 @@ func build(map: Dictionary, with_nav: bool) -> void:
 	if DisplayServer.get_name() != "headless":
 		_dress(props)
 		props.flora.commit(self)
-		add_child(Mist.new(terrain))
+		if Biome.current.mist > 0.0:
+			add_child(Mist.new(terrain))
 	props.kit.commit(self)
 	_read_spawns()
 	_read_stakes()
@@ -146,7 +148,8 @@ func _dress(props: Props) -> void:
 	var groves := FastNoiseLite.new()
 	groves.frequency = 0.018
 	var t: Dictionary = data.get("terrain", {})
-	_hamlets(props, rng, int(clampf(float(t.get("hamlets", 5)), 0, 20)))
+	if Biome.snowy():
+		_hamlets(props, rng, int(clampf(float(t.get("hamlets", 5)), 0, 20)))
 	_forest(props, rng, groves, clampf(float(t.get("forest", 1.0)), 0.0, 2.0))
 	_undergrowth(props, rng, groves, clampf(float(t.get("plants", 1.0)), 0.0, 3.0))
 
@@ -172,7 +175,9 @@ func _hamlets(props: Props, rng: RandomNumberGenerator, count: int) -> void:
 
 
 func _forest(props: Props, rng: RandomNumberGenerator, groves: FastNoiseLite, density: float) -> void:
-	for i in int(2600 * density):
+	if Biome.current.trees.is_empty():
+		return
+	for i in int(2600 * density * float(Biome.current.get("sparse", 1.0))):
 		var a := rng.randf() * TAU
 		var r := pow(rng.randf(), 1.25) * 270.0
 		var x := cos(a) * (terrain.half.x + 5.0 + r)
@@ -182,37 +187,36 @@ func _forest(props: Props, rng: RandomNumberGenerator, groves: FastNoiseLite, de
 		var y := terrain.height(x, z)
 		if y < terrain.water_level + 0.6 or y > 70.0 or _slope(x, z, y) > 0.95 or _near_taken(props, x, z, 2):
 			continue
-		if rng.randf() < 0.13 and r < 60.0:
-			props.flora.add("birch", _upright(rng, x, y, z, rng.randf_range(1.0, 1.6)))
-		else:
-			props.pine(Transform3D(Basis.IDENTITY, Vector3(x, y, z)), rng.randf_range(1.1, 2.5))
+		var t := Biome.pick(Biome.current.trees, rng)
+		props.tree(t[0], Transform3D(Basis.IDENTITY, Vector3(x, y, z)), t[1] * (1.1 if r > 60.0 else 1.0))
 
 
 func _undergrowth(props: Props, rng: RandomNumberGenerator, groves: FastNoiseLite, density: float) -> void:
+	var b := Biome.current
 	var reach := terrain.half + Vector2(22, 22)
-	for i in int(reach.x * reach.y * 1.5 * density):
+	var beach := terrain.water_level + float(b.low_top) + 0.3 if b.low != "" else -INF
+	for i in int(reach.x * reach.y * 1.7 * density):
 		var x := rng.randf_range(-reach.x, reach.x)
 		var z := rng.randf_range(-reach.y, reach.y)
 		var g := terrain.sample(x, z)
 		if g.x < terrain.water_level + 0.3 or _near_taken(props, x, z, 0):
 			continue
 		var steep := _slope(x, z, g.x)
-		var lush := groves.get_noise_2d(x * 3.0, z * 3.0)
-		var open: bool = g.y < 0.25 and g.z < 0.2
-		var pick := rng.randf()
 		if steep > 0.9:
 			continue
-		if pick < 0.2:
-			var s := rng.randf_range(0.06, 0.24)
-			props.flora.add("pebble", _upright(rng, x, g.x, z, s), Color(0.8, 0.82, 0.88))
-		elif pick < 0.27 and open and not _near_taken(props, x, z, 1):
-			var s := rng.randf_range(0.7, 2.0)
-			props.flora.add("mound", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, 0.5 + s * 0.4, s * 0.7)), Vector3(x, g.x - 0.06, z)))
-		elif open and steep < 0.7 and lush > 0.08:
-			if pick > 0.94 and not _near_taken(props, x, z, 1):
-				props.flora.add("bush", _upright(rng, x, g.x, z, rng.randf_range(0.6, 1.1)))
-			else:
-				props.flora.add("grass", _upright(rng, x, g.x - 0.04, z, rng.randf_range(0.55, 1.15)))
+		var open: bool = g.y < 0.25 and g.z < 0.2
+		if rng.randf() < 0.27:
+			var s := Biome.pick(b.scatter, rng)
+			if s[0] == "pebble":
+				props.flora.add("pebble", _upright(rng, x, g.x, z, s[1]), b.tint * 0.84)
+			elif open and not _near_taken(props, x, z, 1):
+				props.flora.add(s[0], Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s[1], 0.5 + s[1] * 0.4, s[1] * 0.7)), Vector3(x, g.x - 0.06, z)))
+		elif open and steep < 0.7 and b.plants and g.x > beach and groves.get_noise_2d(x * 3.0, z * 3.0) > (0.08 if b.snowy or b.has("sparse") else -0.12):
+			var p := Biome.pick(b.plants, rng)
+			if p[1] > 0.6 and _near_taken(props, x, z, 1):
+				continue
+			var tone := rng.randf_range(0.85, 1.12)
+			props.flora.add(p[0], _upright(rng, x, g.x - 0.04, z, p[1]), Color(tone, tone, tone))
 
 
 static func _upright(rng: RandomNumberGenerator, x: float, y: float, z: float, s: float) -> Transform3D:

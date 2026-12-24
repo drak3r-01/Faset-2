@@ -417,9 +417,9 @@ func _rules(dt: float) -> void:
 			continue
 		if p.hp < p.max_hp and now - p.last_hurt > REGEN_AFTER:
 			p.hp = minf(p.hp + REGEN * dt, p.max_hp)
-		# eau glacée et blizzard au-delà de la limite : le froid gagne
+		# eau glacée, et danger au-delà de la limite de jeu
 		var beyond := map.outside(p.global_position) > 3.0
-		p.cold = p.cold + dt if beyond or map.in_water(p.global_position) else maxf(p.cold - dt * 2.0, 0.0)
+		p.cold = p.cold + dt if beyond or (Biome.current.cold and map.in_water(p.global_position)) else maxf(p.cold - dt * 2.0, 0.0)
 		if p.cold > COLD_DELAY:
 			p.cold -= 0.5
 			damage(p, null, 9.0, false, Vector3.ZERO)
@@ -799,7 +799,7 @@ func cl_wall(id: int, pos: Vector3, yaw: float) -> void:
 	body.add_child(cs)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _get_wall_mesh()
-	mi.material_override = Mats.world("snow")
+	mi.material_override = Mats.world("powder")
 	body.add_child(mi)
 	body.position = pos
 	body.rotation.y = yaw
@@ -824,7 +824,7 @@ func _get_wall_mesh() -> ArrayMesh:
 				var to := minf(x + 0.62, WALL_SIZE.x * 0.5)
 				if to - from > 0.1:
 					var tone := rng.randf_range(0.88, 1.0)
-					k.box("snow", Transform3D(Basis.IDENTITY, Vector3((from + to) * 0.5, (row + 0.5) * h - (0.25 if row == 0 else 0.0), rng.randf_range(-0.03, 0.03))),
+					k.box("powder", Transform3D(Basis.IDENTITY, Vector3((from + to) * 0.5, (row + 0.5) * h - (0.25 if row == 0 else 0.0), rng.randf_range(-0.03, 0.03))),
 						Vector3(to - from - 0.02, h - 0.02 + (0.5 if row == 0 else 0.0), WALL_SIZE.z), Color(tone, tone, 1.0), 0.09)
 				x += 0.62
 		_wall_mesh = k.to_mesh()

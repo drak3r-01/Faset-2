@@ -18,7 +18,7 @@ func _crate(o: Dictionary) -> void:
 func _snowman(o: Dictionary) -> void:
 	var xf := _frame(o)
 	var s := _num(o, "scale", 1.0, 0.2, 6.0)
-	snowman(kit, "snow", xf, s, Color("d63a3a"))
+	snowman(kit, "powder", xf, s, Color("d63a3a"))
 	_collide_cylinder(xf, 0.55 * s, 1.9 * s)
 
 
@@ -30,7 +30,7 @@ static func snowman(k: Kit, mat: String, xf: Transform3D, s: float, scarf: Color
 			var a := PI * (i / 6.0 - 0.5)
 			prof.append(Vector2(cos(a), sin(a)) * ball[1] * s)
 		k.lathe(mat, xf.translated_local(Vector3(0, ball[0] * s, 0)), prof, 12, Color(0.96, 0.98, 1.0), true)
-	var flat := "clean" if mat == "snow" else mat
+	var flat := "clean" if mat == "powder" else mat
 	k.lathe(flat, xf.translated_local(Vector3(0, 1.4 * s, 0)), PackedVector2Array([Vector2(0.27, -0.06) * s, Vector2(0.35, 0) * s, Vector2(0.27, 0.07) * s]), 12, scarf)
 	k.lathe(flat, xf.translated_local(Vector3(0, 1.68, 0.27) * s) * Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO), PackedVector2Array([Vector2(0.06, 0) * s, Vector2(0, 0.36) * s]), 6, Color("ff8a2a"))
 	for x: float in [-0.11, 0.11]:
@@ -108,7 +108,7 @@ func _candy(o: Dictionary) -> void:
 func _bigtree(o: Dictionary) -> void:
 	var xf := _frame(o)
 	var s := _num(o, "scale", 2.4, 0.5, 6.0)
-	flora.add("pine0", xf * Transform3D(Basis().scaled(Vector3.ONE * s * 1.08), Vector3(0, -0.2, 0)))
+	flora.add("pine0" if Biome.snowy() else "fir0", xf * Transform3D(Basis().scaled(Vector3.ONE * s * 1.08), Vector3(0, -0.2, 0)))
 	var n := int(46 * minf(s, 2.0))
 	for i in n:  # boules et ampoules en spirale
 		var k := (i + 0.5) / n

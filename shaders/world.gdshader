@@ -5,6 +5,7 @@ shader_type spatial;
 
 global uniform vec3 wind;
 global uniform float game_time;
+global uniform float snow_cover;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
@@ -49,7 +50,7 @@ void fragment() {
 	col = mix(col, vec3(0.5, 0.78, 0.95), lighten);
 	col *= COLOR.rgb;
 	float patchy = texture(noise_tex, wpos.xz * 0.21 + wpos.y * 0.13).r - 0.5;
-	float s = smoothstep(0.5, 0.72, n.y + patchy * 0.55) * snow;
+	float s = smoothstep(0.5, 0.72, n.y + patchy * 0.55) * snow * snow_cover;
 	col = mix(col, vec3(0.88, 0.93, 1.0), s);
 	ALBEDO = col;
 	ROUGHNESS = mix(rough, 0.8, s);

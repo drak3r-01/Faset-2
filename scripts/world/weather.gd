@@ -49,6 +49,7 @@ func _ready() -> void:
 		return
 	_sky.shader = load("res://shaders/sky.gdshader")
 	_sky.set_shader_parameter("noise_tex", load("res://assets/noise.png"))
+	_sky.set_shader_parameter("space", float(Biome.current.get("space", 0.0)))
 	var sky := Sky.new()
 	sky.sky_material = _sky
 	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
@@ -100,13 +101,17 @@ func _apply_quality() -> void:
 	_env.volumetric_fog_anisotropy = 0.55
 	_sun.directional_shadow_max_distance = [45.0, 80.0, 130.0, 180.0][q]
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == Settings.Quality.LOW else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	if _snow:
-		_snow.queue_free()
-		_drift.queue_free()
-	_drift = Fx.spindrift([30, 70, 130, 220][q])
-	add_child(_drift)
-	_snow = Fx.snowfall([700, 1800, 4000, 8000][q])
-	add_child(_snow)
+	for old: Node in [_snow, _drift]:
+		if old:
+			old.queue_free()
+	_snow = null
+	_drift = null
+	if float(Biome.current.get("drift_amount", 1.0)) > 0.0:
+		_drift = Fx.spindrift([30, 70, 130, 220][q])
+		add_child(_drift)
+	if Biome.current.fall != "":
+		_snow = Fx.falling(Biome.current.fall, [700, 1800, 4000, 8000][q])
+		add_child(_snow)
 
 
 ## Avance la météo à l'instant `t` (secondes depuis le début de la partie).
@@ -125,6 +130,7 @@ func advance(t: float) -> void:
 	if cam and _snow:
 		# placée au vent et légèrement en avant, pour remplir le champ de vision
 		_snow.global_position = cam.global_position + Vector3(0, 5, 0) - wind * 1.4 - cam.global_basis.z * 8.0
+	if cam and _drift:
 		_drift.global_position = cam.global_position - cam.global_basis.z * Vector3(12, 0, 12) - wind * 1.2
 	for fire: OmniLight3D in get_tree().get_nodes_in_group("fires"):
 		fire.light_energy = 2.6 + sin(t * 11.0 + fire.position.x) * 0.35 + sin(t * 23.0 + fire.position.z) * 0.25
@@ -154,9 +160,11 @@ func _light() -> void:
 	_flare.tint = _sun.light_color
 	_flare.strength = lerpf(0.22, 1.0, day) * (1.0 - smoothstep(0.15, 0.6, storm)) * clampf(fade, 0.0, 1.0)
 
-	var top := Color(0.025, 0.05, 0.14).lerp(Color(0.13, 0.36, 0.78), day).lerp(Color(0.2, 0.27, 0.55), gold * 0.75)
-	var horizon := Color(0.08, 0.13, 0.27).lerp(Color(0.63, 0.79, 0.95), day).lerp(Color(1.0, 0.74, 0.6), gold * 0.7)
-	var grey := Color(0.15, 0.2, 0.32).lerp(Color(0.74, 0.8, 0.88), day)
+	var b := Biome.current
+	var space: float = b.get("space", 0.0)
+	var top := Color(0.025, 0.05, 0.14).lerp(b.top as Color, day).lerp((b.top as Color).lerp(Color(0.32, 0.2, 0.42), 0.45) if space < 0.5 else b.top as Color, gold * 0.75)
+	var horizon := Color(0.08, 0.13, 0.27).lerp(b.horizon as Color, day).lerp(b.gold, gold * 0.7)
+	var grey := Color(0.15, 0.2, 0.32).lerp(b.veil as Color, day)
 	top = (top * _tint).lerp(grey * 0.8, veil * 0.9)
 	horizon = (horizon * _tint).lerp(grey, veil * 0.9)
 	_sky.set_shader_parameter("top_color", top)
@@ -166,30 +174,36 @@ func _light() -> void:
 	_sky.set_shader_parameter("cloud_lit", Color(0.12, 0.16, 0.28).lerp(Color(1, 1, 1), day).lerp(Color(1.0, 0.72, 0.6), gold * dusk))
 	_sky.set_shader_parameter("cloud_dark", Color(0.05, 0.07, 0.14).lerp(Color(0.62, 0.7, 0.82), day).lerp(Color(0.5, 0.4, 0.55), gold * dusk))
 	_sky.set_shader_parameter("cover", lerpf(0.34, 0.95, storm))
-	_sky.set_shader_parameter("night", night)
+	_sky.set_shader_parameter("night", maxf(night, space))
 	_sky.set_shader_parameter("aurora", 1.6 * _aurora * night * (1.0 - veil))
 	_sky.set_shader_parameter("t", time)
 
 	_env.ambient_light_color = top.lerp(horizon, 0.5).lerp(Color(0.6, 0.75, 1.0), 0.35)
 	_env.ambient_light_color = _env.ambient_light_color.lerp(Color(0.25, 0.95, 0.65), _aurora * night * 0.12 * (1.0 - veil))
 	_env.ambient_light_energy = lerpf(0.75, 0.95, day)
+	if space > 0.0:  # ombres dures et bleutées, sans air pour diffuser la lumière
+		_env.ambient_light_color = Color(0.45, 0.55, 0.85)
+		_env.ambient_light_energy = 0.42
 	_env.fog_light_color = horizon.lerp(grey, 0.35)
 	_env.fog_light_energy = 1.0
 	_env.fog_sun_scatter = 0.25 * (1.0 - veil)
 	_env.fog_aerial_perspective = 0.55
 	_env.fog_sky_affect = lerpf(0.0, 0.7, veil)
-	_env.fog_density = _fog * lerpf(0.0009, 0.012, veil)
-	_env.volumetric_fog_density = _fog * lerpf(0.002, 0.016, storm)
+	_env.fog_density = (1.0 - space) * _fog * lerpf(0.0009, 0.012, veil)
+	_env.volumetric_fog_density = (1.0 - 0.9 * space) * _fog * lerpf(0.002, 0.016, storm)
 	_env.volumetric_fog_albedo = Color(0.9, 0.95, 1.0)
 	_env.volumetric_fog_ambient_inject = 0.15
 	if _snow:
-		_snow.amount_ratio = clampf(storm * 1.25, 0.0, 1.0)
+		# la neige suit la tempête ; pétales, poussière et étincelles volent toujours un peu
+		_snow.amount_ratio = clampf(storm * 1.25, 0.0, 1.0) if b.snowy else 0.25 + 0.6 * storm
 		var pm: ParticleProcessMaterial = _snow.process_material
 		pm.gravity = wind * 0.32
-		_drift.amount_ratio = clampf(0.25 + storm * 0.9, 0.0, 1.0)
-		pm = _drift.process_material
+	if _drift:
+		var amount: float = b.get("drift_amount", 1.0)
+		_drift.amount_ratio = clampf((0.25 + storm * 0.9) * amount, 0.0, 1.0)
+		var pm: ParticleProcessMaterial = _drift.process_material
 		pm.gravity = wind * 1.1
 		var dust: StandardMaterial3D = (_drift.draw_pass_1 as QuadMesh).material
-		dust.albedo_color = Color(horizon.lerp(Color.WHITE, 0.5), lerpf(0.05, 0.16, storm))
+		dust.albedo_color = Color(horizon.lerp(b.drift, 0.5), lerpf(0.05, 0.16, storm) * amount)
 	for mist: Mist in get_tree().get_nodes_in_group("mist"):
-		mist.tint(horizon.lerp(grey, 0.3).lerp(_sun.light_color, 0.12 * day), (0.8 + 0.5 * storm) * clampf(0.4 + _fog * 0.6, 0.0, 1.5))
+		mist.tint(horizon.lerp(grey, 0.3).lerp(_sun.light_color, 0.12 * day), (0.8 + 0.5 * storm) * float(b.mist) * clampf(0.4 + _fog * 0.6, 0.0, 1.5))

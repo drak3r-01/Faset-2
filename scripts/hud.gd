@@ -428,7 +428,7 @@ func _draw_splats() -> void:
 ## Givre sur les bords quand le joueur a froid ou presque plus de vie.
 func _draw_cold(me: Player) -> void:
 	var outside := game.map.outside(me.global_position) > 3.0
-	var wet := game.map.in_water(me.global_position)
+	var wet: bool = Biome.current.cold and game.map.in_water(me.global_position)
 	var a := 0.55 if outside or wet else clampf((45.0 - me.hp) / 60.0, 0.0, 0.5)
 	if game.now < me.slow_until:
 		a = maxf(a, 0.4)
@@ -443,4 +443,4 @@ func _draw_cold(me: Player) -> void:
 			[Vector2(size.x, 0), size, size - Vector2(d, 0), Vector2(size.x - d, 0)]]:
 		draw_polygon(PackedVector2Array(q), PackedColorArray([c, c, none, none]))
 	if outside or wet:
-		_text(Vector2(size.x * 0.5, size.y * 0.7), "L'eau est glacée, sors vite !" if wet else "Le blizzard te gèle, fais demi-tour !", 30, Color.WHITE, 1, 10)
+		_text(Vector2(size.x * 0.5, size.y * 0.7), Biome.current.wet if wet else Biome.current.beyond, 30, Color.WHITE, 1, 10)

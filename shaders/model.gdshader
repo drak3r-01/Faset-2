@@ -2,6 +2,8 @@
 // COLOR.rgb = teinte et ombre de contact, COLOR.a = exposition à la neige (0 = abrité).
 shader_type spatial;
 
+global uniform float snow_cover;
+
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_enable, hint_normal;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
@@ -25,7 +27,7 @@ void fragment() {
 	vec3 col = texture(albedo_tex, UV).rgb;
 	col = mix(col, vec3(0.5, 0.78, 0.95), lighten) * COLOR.rgb;
 	float patchy = texture(noise_tex, wpos.xz * 0.21 + wpos.y * 0.13).r - 0.5;
-	float s = smoothstep(0.62, 0.8, normalize(wnorm).y + patchy * 0.5) * smoothstep(0.35, 0.8, COLOR.a) * snow;
+	float s = smoothstep(0.62, 0.8, normalize(wnorm).y + patchy * 0.5) * smoothstep(0.35, 0.8, COLOR.a) * snow * snow_cover;
 	ALBEDO = mix(col, vec3(0.88, 0.93, 1.0), s);
 	ROUGHNESS = mix(rough, 0.8, s);
 	METALLIC = metal * (1.0 - s);

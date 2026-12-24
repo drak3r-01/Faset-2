@@ -171,6 +171,8 @@ static func _middle(ring: PackedVector3Array) -> Vector3:
 
 
 func add(mat: String, xf: Transform3D, v: PackedVector3Array, n: PackedVector3Array, color: Color) -> void:
+	if (mat == "snow" or mat == "ice") and not Biome.snowy():
+		return  # ni neige sur les toits ni glaçons ; « powder » reste blanc partout
 	var key := "%s|%d|%d" % [mat, floori(xf.origin.x / CHUNK), floori(xf.origin.z / CHUNK)]
 	var b: Buffer = _buffers.get(key)
 	if b == null:

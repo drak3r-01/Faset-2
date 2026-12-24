@@ -127,6 +127,10 @@ func _drift(xf: Transform3D, w: float, d: float) -> void:
 				continue  # adossé à une pente : la neige entrerait dans le bâtiment
 			p.y = ground - 0.05
 			var s := rng.randf_range(0.7, 1.15)
+			if not Biome.snowy():  # touffes d'herbe au lieu de la neige
+				if Biome.current.plants and rng.randf() < 0.6:
+					flora.add(Biome.current.plants[0][0], Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s * 0.7), p))
+				continue
 			flora.add("mound", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s * 0.8)), p))
 
 

@@ -41,8 +41,9 @@ static func place(name: String, xf: Transform3D, parent: Node3D, body: PhysicsBo
 
 ## {mesh, detail, shapes, points} : `points` donne les repères du modèle (fumée, lampes...).
 static func info(name: String) -> Dictionary:
-	if _cache.has(name):
-		return _cache[name]
+	var key := name if Biome.snowy() else name + "|"  # hors neige, le modèle perd sa neige et ses glaçons
+	if _cache.has(key):
+		return _cache[key]
 	var out := {"mesh": null, "detail": null, "shapes": [] as Array[Shape3D], "points": {}}
 	var scene: Node = (load("res://models/%s.glb" % name) as PackedScene).instantiate()
 	for n: Node in scene.find_children("*", "Node3D", true, false):
@@ -53,10 +54,24 @@ static func info(name: String) -> Dictionary:
 		elif n.get_class() == "Node3D":
 			out.points[str(n.name)] = n.position
 	scene.free()
+	if not Biome.snowy():
+		for part: String in ["mesh", "detail"]:
+			out[part] = _bare(out[part])
 	for mesh: Mesh in [out.mesh, out.detail]:
 		for i in mesh.get_surface_count() if mesh else 0:
 			mesh.surface_set_material(i, material(mesh.surface_get_material(i).resource_name))
-	_cache[name] = out
+	_cache[key] = out
+	return out
+
+
+static func _bare(mesh: Mesh) -> Mesh:
+	if mesh == null:
+		return null
+	var out := ArrayMesh.new()
+	for i in mesh.get_surface_count():
+		if mesh.surface_get_material(i).resource_name not in ["snow", "ice"]:
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(i))
+			out.surface_set_material(out.get_surface_count() - 1, mesh.surface_get_material(i))
 	return out
 
 

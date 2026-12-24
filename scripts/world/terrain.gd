@@ -109,6 +109,15 @@ func _backdrop(h: float, x: float, z: float, e: float) -> float:
 		"valley":  # sommet : le vide tout autour, et d'autres sommets au loin
 			var far := smoothstep(110.0, 330.0, e)
 			return lerpf(h, -45.0 + ridge * 14.0, smoothstep(0.0, 70.0, e)) + far * ridge * _horizon_height * 1.7
+		"mesa":  # canyon : buttes à sommet plat, de plus en plus hautes
+			var wall := smoothstep(0.5, 0.56, ridge) * 0.55 + smoothstep(0.68, 0.72, ridge) * 0.45
+			return h + smoothstep(8.0, 50.0, e) * _horizon_height * (0.1 + wall * (0.35 + 0.65 * smoothstep(50.0, 260.0, e)))
+		"hills":  # collines douces à perte de vue
+			var round_ := _bumps.get_noise_2d(x * 0.32, z * 0.32) * 0.5 + 0.5
+			return h + smoothstep(0.0, 160.0, e) * _horizon_height * (0.25 + round_ * 0.75) + smoothstep(230.0, 520.0, e) * _horizon_height * ridge
+		"craters":  # plaine lunaire : bourrelets de cratères, montagnes usées au loin
+			var rim := absf(_bumps.get_noise_2d(x * 0.45, z * 0.45))
+			return h + smoothstep(0.0, 60.0, e) * (exp(-rim * rim * 90.0) * _horizon_height * 0.16) + smoothstep(120.0, 480.0, e) * _horizon_height * pow(ridge, 1.4)
 	# contreforts boisés, puis deux rangées de sommets de plus en plus hauts
 	var hills := smoothstep(0.0, 90.0, e) * _horizon_height * 0.16
 	var peaks := smoothstep(70.0, 260.0, e) * _horizon_height * pow(ridge, 1.6) * 1.25
@@ -257,9 +266,17 @@ func _build_mesh(rows: Array[PackedVector3Array], at: Callable) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/terrain.gdshader")
-	for id: String in ["snow", "path", "rock", "cobble"]:
-		mat.set_shader_parameter(id + "_tex", load("res://assets/%s.png" % id))
-		mat.set_shader_parameter(id + "_n", load("res://assets/%s_n.png" % id))
+	var b := Biome.current
+	for pair: Array in [["snow", b.ground], ["path", b.path], ["rock", "rock"], ["cobble", "cobble"], ["low", b.low]]:
+		if pair[1] != "":
+			mat.set_shader_parameter(pair[0] + "_tex", load("res://assets/%s.png" % pair[1]))
+			mat.set_shader_parameter(pair[0] + "_n", load("res://assets/%s_n.png" % pair[1]))
+	mat.set_shader_parameter("path_tint", b.path_tint)
+	mat.set_shader_parameter("rock_tint", b.rock_tint)
+	mat.set_shader_parameter("low_top", water_level + float(b.low_top) if b.low != "" else -1000.0)
+	mat.set_shader_parameter("glitter", 1.0 if b.snowy else 0.0)
+	mat.set_shader_parameter("strata", b.get("strata", 0.0))
+	mat.set_shader_parameter("far_rock", (b.horizon as Color).lerp(b.rock_tint * Color(0.3, 0.3, 0.3), 0.65))
 	mat.set_shader_parameter("noise_tex", load("res://assets/noise.png"))
 	mat.set_shader_parameter("water_level", water_level if not frozen else -1000.0)
 	var mi := MeshInstance3D.new()
@@ -316,6 +333,8 @@ func build_water(slippery: StaticBody3D, tint: Color) -> void:
 		mat.shader = load("res://shaders/water.gdshader")
 		mat.set_shader_parameter("waves_n", load("res://assets/waves_n.png"))
 		mat.set_shader_parameter("noise_tex", load("res://assets/noise.png"))
+		mat.set_shader_parameter("shallow", Biome.current.shallow)
+		mat.set_shader_parameter("deep", Biome.current.deep)
 		mat.set_shader_parameter("reflections", Settings.quality >= Settings.Quality.HIGH)
 		mi.material_override = mat
 	add_child(mi)

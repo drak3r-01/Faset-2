@@ -9,7 +9,7 @@ var TYPES := {
 	"wall": _wall, "tower": _tower, "cabin": _cabin, "igloo": _igloo, "fence": _fence,
 	"house": _house, "church": _church, "tunnel": _tunnel, "arch": _arch, "container": _container,
 	"radar": _radar, "antenna": _antenna, "ship": _ship, "crane": _crane, "ruin": _ruin,
-	"pine": _pine, "birch": _birch, "bush": _bush, "rock": _rock, "cliff": _cliff, "floe": _floe,
+	"pine": _pine, "tree": _tree, "plant": _plant, "birch": _birch, "bush": _bush, "rock": _rock, "cliff": _cliff, "floe": _floe,
 	"crystal": _crystal, "logs": _logs, "stump": _stump,
 	"snowman": _snowman, "lamp": _lamp, "lights": _lights, "gift": _gift, "candy": _candy,
 	"bigtree": _bigtree, "campfire": _campfire, "cable": _cable, "banner": _banner, "crate": _crate,

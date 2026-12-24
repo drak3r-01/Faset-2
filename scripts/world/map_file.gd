@@ -58,6 +58,8 @@ static func check(data: Variant) -> String:
 		return "le fichier doit contenir un objet { ... }"
 	if not data.get("name") is String or data.name.is_empty() or data.name.length() > 40:
 		return "« name » manque ou dépasse 40 caractères"
+	if not data.get("biome", "snow") is String or not Biome.LIST.has(data.get("biome", "snow")):
+		return "« biome » inconnu, au choix : " + ", ".join(Biome.LIST.keys())
 	for key: String in ["terrain", "water", "sky"]:
 		if not data.get(key, {}) is Dictionary:
 			return "« %s » doit être un objet { ... }" % key

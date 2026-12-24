@@ -129,4 +129,4 @@ func _process(dt: float) -> void:
 		view.position = at
 		view.look_at(Vector3(0, 2, 0))
 		view.fov = 62.0
-	Sfx.ambience(0.0 if game.me and not menu.visible else 1.0, 0.25 + game.map.weather.storm * 0.75 if game.active else 0.0)
+	Sfx.ambience(0.0 if game.me and not menu.visible else 1.0, (0.25 + game.map.weather.storm * 0.75 if Biome.current.ambience == "wind" else 0.8) if game.active else 0.0)

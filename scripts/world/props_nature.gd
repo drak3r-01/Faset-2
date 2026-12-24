@@ -7,23 +7,44 @@ func _pine(o: Dictionary) -> void:
 	var xf := _frame(o)
 	var s := _num(o, "scale", 1.0, 0.2, 6.0)
 	pine(xf, s)
-	var trunk := CylinderShape3D.new()
-	trunk.radius = 0.28 * s
-	trunk.height = 4.0 * s
-	_collide(trunk, _at(xf, 0, 2.0 * s, 0))
+	_collide_cylinder(xf, 0.28 * s, 4.0 * s)
 
 
 func pine(xf: Transform3D, s: float) -> void:
-	var tone := rng.randf_range(0.85, 1.12)
-	var spin := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.95, 1.2), s))
-	flora.add("pine%d" % (rng.randi() % 2), xf * Transform3D(spin, Vector3(0, -0.15, 0)), Color(tone, tone, tone))
+	var type: String = ["pine0", "pine1", "spruce", "laden", "young", "pine0"][rng.randi() % 6] if Biome.snowy() else Biome.pick(Biome.current.trees, rng)[0]
+	tree(type, xf, s)
+
+
+## Teinte et proportions varient d'un arbre à l'autre : deux voisins ne se ressemblent jamais.
+func tree(type: String, xf: Transform3D, s: float) -> void:
+	var tone := rng.randf_range(0.8, 1.12)
+	var cool := rng.randf_range(-0.09, 0.09)
+	var spin := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.05, 0.05)).scaled(Vector3(s * rng.randf_range(0.9, 1.1), s * rng.randf_range(0.88, 1.2), s * rng.randf_range(0.9, 1.1)))
+	flora.add(type, xf * Transform3D(spin, Vector3(0, -0.15, 0)), Color(tone * (1.0 - cool), tone, tone * (1.0 + cool)))
+
+
+## Arbre choisi : « kind » est un nom de Flora.TREES.
+func _tree(o: Dictionary) -> void:
+	var kind := str(o.get("kind", ""))
+	if kind not in Flora.TREES:
+		kind = Biome.pick(Biome.current.trees, rng)[0] if Biome.current.trees else "snag"
+	var xf := _frame(o)
+	var s := _num(o, "scale", 1.0, 0.2, 6.0)
+	tree(kind, xf, s)
+	_collide_cylinder(xf, float(Flora.TRUNK.get(kind, 0.28)) * s, 3.4 * s)
+
+
+## Petite plante sans obstacle : « kind » est un nom de Flora.NEAR.
+func _plant(o: Dictionary) -> void:
+	var kind := str(o.get("kind", ""))
+	if Flora.NEAR.has(kind):
+		flora.add(kind, _frame(o) * Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * _num(o, "scale", 1.0, 0.2, 4.0)), Vector3(0, -0.03, 0)))
 
 
 func _birch(o: Dictionary) -> void:
-	var xf := _frame(o)
-	var s := _num(o, "scale", 1.0, 0.2, 4.0)
-	flora.add("birch", xf * Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3.ZERO))
-	_collide_cylinder(xf, 0.16 * s, 3.0 * s)
+	o = o.duplicate()
+	o.kind = "birch%d" % (rng.randi() % 3)
+	_tree(o)
 
 
 func _bush(o: Dictionary) -> void:

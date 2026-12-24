@@ -370,7 +370,7 @@ func _move(dt: float) -> void:
 			game.fx.burst(global_position, Vector3.DOWN, 0.8)
 			game.sound("jump", self, 0.6)
 		elif not floor_:
-			velocity.y = maxf(velocity.y - GRAVITY * dt, -45.0)
+			velocity.y = maxf(velocity.y - GRAVITY * float(Biome.current.gravity) * dt, -45.0)
 	_jump_held = want_jump
 	if floor_ and velocity.y <= 0.0:
 		_jumps = 0

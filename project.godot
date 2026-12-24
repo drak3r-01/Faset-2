@@ -49,6 +49,10 @@ environment/ssao/quality=1
 
 [shader_globals]
 
+snow_cover={
+"type": "float",
+"value": 1.0
+}
 wind={
 "type": "vec3",
 "value": Vector3(1, 0, 0)

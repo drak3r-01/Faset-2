@@ -4,6 +4,7 @@ class_name Mats
 ## nom : [texture, répétition par mètre, rugosité, neige déposée, relief, glace]
 const WORLD := {
 	"snow": ["snow", 0.2, 0.85, 1.0, 0.4, 0.0],
+	"powder": ["snow", 0.2, 0.85, 1.0, 0.4, 0.0],  # neige des bonshommes et des murs, même au soleil
 	"ice": ["ice", 0.22, 0.07, 0.35, 0.18, 1.0],
 	"lake": ["ice", 0.09, 0.04, 0.25, 0.12, 1.0],
 	"wood": ["wood", 0.55, 0.8, 1.0, 0.7, 0.0],
@@ -17,6 +18,13 @@ const WORLD := {
 	"cobble": ["cobble", 0.3, 0.85, 1.0, 0.9, 0.0],
 	"bark": ["bark", 0.8, 0.9, 0.8, 1.0, 0.0],
 	"birch": ["plaster", 1.2, 0.8, 0.7, 0.6, 0.0],
+	"thatch": ["thatch", 0.4, 0.95, 1.0, 0.9, 0.0],
+	"tile": ["tile", 0.42, 0.55, 1.0, 1.0, 0.0],
+	"sand": ["sand", 0.25, 0.95, 1.0, 0.6, 0.0],
+	"dirt": ["dirt", 0.2, 0.95, 1.0, 0.6, 0.0],
+	"moon": ["moon", 0.14, 0.95, 1.0, 0.9, 0.0],
+	"gravel": ["gravel", 0.3, 0.9, 1.0, 0.7, 0.0],
+	"lawn": ["lawn", 0.2, 0.95, 1.0, 0.6, 0.0],
 	"plain": ["", 0.3, 0.75, 1.0, 0.0, 0.0],
 	"clean": ["", 0.3, 0.45, 0.0, 0.0, 0.0],
 	"leaf": ["plaster", 0.8, 0.9, 0.7, 0.6, 0.0],

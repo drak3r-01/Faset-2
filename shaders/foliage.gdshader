@@ -7,6 +7,7 @@ global uniform vec3 wind;
 global uniform float game_time;
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec3 base : source_color = vec3(1.0);
 uniform float bend = 1.0;
 uniform float under = 0.0;  // 1 : le revers est à l'ombre (branches de sapin)
 
@@ -23,6 +24,7 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(tex, UV);
+	t.rgb *= base;
 	ALPHA = t.a * smoothstep(0.5, 2.4, length(VERTEX));  // s'efface contre la caméra : on n'est jamais aveuglé
 	ALPHA_SCISSOR_THRESHOLD = 0.42;
 	// dessous des branches : sombre et sans neige

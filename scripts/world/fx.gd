@@ -245,7 +245,36 @@ static func fire(root: Node3D, pos: Vector3) -> void:
 	pm.scale_curve = _curve([Vector2(0, 1), Vector2(1, 0.1)])
 
 
-## Chute de neige qui suit la caméra. `amount_ratio` règle l'intensité.
+## Ce qui vole dans l'air autour de la caméra : neige, pétales, poussière dorée, lucioles.
+## `amount_ratio` règle l'intensité.
+static func falling(kind: String, amount: int) -> GPUParticles3D:
+	var p := snowfall(amount if kind == "snow" else amount / 5)
+	if kind == "snow":
+		return p
+	var pm: ParticleProcessMaterial = p.process_material
+	pm.turbulence_influence_min = 0.08
+	pm.turbulence_influence_max = 0.25
+	match kind:
+		"petals":
+			p.draw_pass_1 = _quad(0.1, Color(1.0, 0.66, 0.78, 0.95))
+			((p.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_texture = null
+			(p.draw_pass_1 as QuadMesh).size = Vector2(0.09, 0.06)
+			pm.angle_max = 360.0
+			pm.angular_velocity_max = 220.0
+			pm.initial_velocity_min = 0.5
+			pm.initial_velocity_max = 1.2
+		"dust":
+			p.draw_pass_1 = _quad(0.04, Color(1.0, 0.8, 0.55, 0.7))
+			pm.initial_velocity_min = 0.1
+			pm.initial_velocity_max = 0.6
+		"sparks":
+			p.draw_pass_1 = _quad(0.05, Color(2.4, 1.6, 0.6, 0.9), true)
+			pm.direction = Vector3.UP
+			pm.initial_velocity_min = 0.1
+			pm.initial_velocity_max = 0.5
+	return p
+
+
 static func snowfall(amount: int) -> GPUParticles3D:
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
