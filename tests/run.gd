@@ -31,7 +31,7 @@ func _ready() -> void:
 			only = arg.get_slice("=", 1).to_int()
 	_test_file_checks()
 	var maps := MapFile.list()
-	_check(maps.size() >= 5, "au moins 5 maps valides (%d)" % maps.size())
+	_check(maps.size() >= 10, "au moins 10 maps valides (%d)" % maps.size())
 	for i in maps.size():
 		if only < 0 or i == only:
 			await _test_map(i, maps[i].name)
@@ -101,6 +101,11 @@ func _test_map(index: int, title: String) -> void:
 		var path := NavigationServer3D.map_get_path(map.nav, from, s.pos, true)
 		if path.is_empty() or path[-1].distance_to(s.pos) > 1.6 or map.outside(s.pos) > -1.0:
 			_check(false, "point d'apparition isolé en %s" % s.pos)
+	for spot: Array in map.bonuses.map(func(b: Dictionary) -> Array: return [b.kind, b.pos]) + Array(map.zones).map(func(z: Vector3) -> Array: return ["zone", z]):
+		var path := NavigationServer3D.map_get_path(map.nav, from, spot[1], true)
+		if path.is_empty() or path[-1].distance_to(spot[1]) > (3.0 if spot[0] == "zone" else 1.8):
+			_check(false, "%s hors d'atteinte en %s (arrêt en %s)" % [spot[0], spot[1], path[-1] if path else "aucun chemin"])
+	_check(MapFile.picture(MapFile.list()[index]) != null, "image pour le menu")
 	var kills := [0]
 	var frozen := [0]
 	game.feed.connect(func(k: Player, _v: Player, _h: bool) -> void:

@@ -500,6 +500,8 @@ def icebreaker(m):
             m.box("board", (x, DK - 0.06 + sheer, 0), (1.0, 0.12, 2 * w), tint("b88a60", rng.uniform(0.9, 1.05)), bevel=0.008, grain=0)
             m.solid((x, DK - 0.1 + sheer, 0), (1.02, 0.2, 2 * w))
     m.solid((0, -0.75, 0), (24, 1.5, 5.6))
+    for y0, y1, c in ((-1.6, 0.35, tint("40444e")), (0.35, DK + 0.05, HULL), (DK + 0.05, DK + 0.95, WHITE_)):  # tableau arrière
+        both(m, "metal", (-L + 0.05, (y0 + y1) / 2, 0), (0.14, y1 - y0, 2 * half(-L)), c, bevel=0.02)
     m.box("metal", (0, -0.05, 0), (22, 0.12, 5.4), GREY, bevel=0.01)
     for x in (-9.0, 9.0):
         both(m, "metal", (x, 1.3, 0), (0.2, 2.8, 5.2 if x < 0 else 4.4), GREY, bevel=0.02)
@@ -548,7 +550,7 @@ def icebreaker(m):
     for x in (-0.6, 8.0):
         snow_cap(m, (x, Y + (0.2 if x > 5 else 0), 1.7 * (1 if x < 0 else -1) * 0.8), 1.6, 0.8, 0.18, x)
     for s in (-1, 1):
-        with m.at((4.3, 1.9, s * 3.1), turn(0 if s > 0 else 180)):
+        with m.at((6.3, 1.9, s * 3.09), turn(0 if s > 0 else 180)):
             text(m, "POLARIS", (0, 0, 0), 0.55, WHITE_, depth=0.3)
     m.points = {"light_in": (-5.5, Y + 2.2, 0), "light_hold": (0, 2.2, 0), "light_deck": (2, Y + 2.4, 0), "smoke": (-9.9, Y + 4.2, -0.9)}
 

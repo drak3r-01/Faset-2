@@ -107,8 +107,8 @@ def moon_dome(m):
     with m.details():
         for i in range(5):  # planète holographique
             m.tube("glow", [v3(math.cos(math.tau * j / 16) * 0.6 * math.sin(math.pi * (i + 1) / 6), 2.1 + math.cos(math.pi * (i + 1) / 6) * 0.6, math.sin(math.tau * j / 16) * 0.6 * math.sin(math.pi * (i + 1) / 6)) for j in range(16)], 0.014, 4, tint(CYAN, 0.7), closed=True)
-    for i in range(4):  # consoles
-        a = math.radians(45 + 90 * i + 40)
+    for deg in (121, 149, 301, 329):  # consoles, entre les portes et loin des escaliers
+        a = math.radians(deg)
         with m.at((math.cos(a) * 5.9, 0.1, math.sin(a) * 5.9), turn(-90 - math.degrees(a))):
             b, o = m.xf[-1]
             m.box("clean", (0, 0.5, 0), (1.8, 1.0, 0.6), HULL, bevel=0.05)
