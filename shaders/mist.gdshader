@@ -23,6 +23,8 @@ void fragment() {
 #endif
 	float gap = VERTEX.z - behind.z / behind.w;
 	a *= clamp(gap / 5.0, 0.0, 1.0) * clamp(-VERTEX.z / 14.0 - 0.15, 0.0, 1.0);
+	// vus d'en haut, les voiles se réduiraient à des cercles : ils s'effacent
+	a *= smoothstep(0.55, 0.2, -(INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y);
 	ALBEDO = color * (0.92 + n * 0.16);
 	ALPHA = clamp(a * COLOR.r * strength, 0.0, 0.95);
 }

@@ -102,5 +102,6 @@ static func material(id: String) -> Material:
 		sm.set_shader_parameter("metal", t[2])
 		sm.set_shader_parameter("ice", d[5])
 		sm.set_shader_parameter("lighten", 0.55 if id == "ice" else 0.0)
+		sm.set_shader_parameter("tint", Mats.tone("rock" if own else id))
 		_mats[id] = sm
 	return _mats[id]

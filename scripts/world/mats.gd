@@ -31,7 +31,23 @@ const WORLD := {
 	"leaf": ["plaster", 0.8, 0.9, 0.7, 0.6, 0.0],
 }
 
+const BROWN := Color(0.62, 0.36, 0.2)  ## caisses et ponts hors neige : bois brun sur la planche claire
+
 static var _cache := {}
+
+
+## Teinte d'une matière dans le climat en cours.
+static func tone(id: String) -> Color:
+	return Biome.current.get("tones", {}).get(id, Color.WHITE)
+
+
+## Le climat a changé : les matériaux gardés en mémoire prennent ses teintes.
+static func retint() -> void:
+	for id: String in _cache:
+		if _cache[id] is ShaderMaterial:
+			_cache[id].set_shader_parameter("tint", BROWN if id == "board" else tone(id))
+	for id: String in Models._mats:
+		Models._mats[id].set_shader_parameter("tint", tone(id if WORLD.has(id) else "rock"))
 
 
 static func world(id: String) -> Material:
@@ -56,6 +72,8 @@ static func world(id: String) -> Material:
 		sm.set_shader_parameter("lighten", 0.55 if id == "ice" else 0.0)
 		mat = sm
 	_cache[id] = mat
+	if mat is ShaderMaterial:
+		mat.set_shader_parameter("tint", BROWN if id == "board" else tone(id))
 	return mat
 
 

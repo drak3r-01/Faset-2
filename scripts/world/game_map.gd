@@ -208,7 +208,7 @@ func _undergrowth(props: Props, rng: RandomNumberGenerator, groves: FastNoiseLit
 		if rng.randf() < 0.27:
 			var s := Biome.pick(b.scatter, rng)
 			if s[0] == "pebble":
-				props.flora.add("pebble", _upright(rng, x, g.x, z, s[1]), b.tint * 0.84)
+				props.flora.add("pebble", _upright(rng, x, g.x, z, s[1]), Color(0.84, 0.84, 0.84))
 			elif open and not _near_taken(props, x, z, 1):
 				props.flora.add(s[0], Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s[1], 0.5 + s[1] * 0.4, s[1] * 0.7)), Vector3(x, g.x - 0.06, z)))
 		elif open and steep < 0.7 and b.plants and g.x > beach and groves.get_noise_2d(x * 3.0, z * 3.0) > (0.08 if b.snowy or b.has("sparse") else -0.12):

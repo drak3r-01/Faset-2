@@ -1,6 +1,7 @@
 {
   "name": "Forteresse",
   "size": [104, 108],
+  "about": "Deux camps, des remparts et un donjon à prendre d’assaut.",
   "mirror": true,
   "terrain": {"bumps": 2, "horizon": "mountains", "horizon_height": 110, "forest": 0.9, "hamlets": 3, "shapes": [
     {"pos": [0, 0], "y": 0, "blend": 4, "rough": 0, "keep": 0.05, "paved": 0.5, "size": [50, 46]},
@@ -13,7 +14,7 @@
     {"points": [[37, -2.6, 14], [32, -2.4, 14], [25, 0, 14]], "width": 4, "blend": 1.2, "rough": 0, "keep": 0, "path": 0.7},
     {"points": [[-37, -2.6, -14], [-32, -2.4, -14], [-25, 0, -14]], "width": 4, "blend": 1.2, "rough": 0, "keep": 0, "path": 0.7}
   ]},
-  "sky": {"hours": [16.0, 18.6], "storm": [0.1, 0.9], "fog": 1.1, "azimuth": 250, "sun_height": 32},
+  "sky": {"hours": [15.4, 17.6], "storm": [0.05, 0.45], "fog": 0.7, "azimuth": 250, "sun_height": 32},
   "spawns": [
     {"pos": [0, 43], "team": 0},
     {"pos": [-6, 43], "team": 0},
@@ -23,16 +24,10 @@
     {"pos": [0, 38], "team": 0}
   ],
   "objects": [
-    {"type": "platform", "pos": [0, 5, 0], "size": [15, 0.6, 15], "mat": "stone", "rails": false, "mirror": false},
     {"type": "tower", "pos": [-8.4, 8.4], "radius": 1.9, "height": 7.6, "roof": true, "roof_color": "9fb4d6"},
     {"type": "tower", "pos": [8.4, 8.4], "radius": 1.9, "height": 7.6, "roof": true, "roof_color": "9fb4d6"},
-    {"type": "fountain", "pos": [0, 0], "mirror": false},
-    {"type": "stairs", "from": [17.6, 0], "to": [7.4, 5, 0], "width": 3.2, "mat": "stone"},
-    {"type": "bridge", "from": [0, 5, 22.6], "to": [0, 5, 7.4], "width": 3, "mat": "stone"},
-    {"type": "box", "pos": [-4.2, 5, 3.6], "size": [1.8, 1.2, 1.0], "mat": "stone"},
-    {"type": "box", "pos": [4.2, 5, 3.6], "size": [1.8, 1.2, 1.0], "mat": "stone"},
-    {"type": "banner", "pos": [-6.2, 5, 6.4], "height": 5, "color": "e0453a", "color2": "2f7df0"},
-    {"type": "campfire", "pos": [-5.6, 5, -1.4]},
+    {"type": "stairs", "from": [16.6, 0], "to": [5.4, 5, 0], "width": 3.2, "mat": "stone", "mirror": false},
+    {"type": "bridge", "from": [0, 5, 22.6], "to": [0, 5, 5.5], "width": 3, "mat": "stone"},
     {"type": "wall", "from": [-5, 24], "to": [5, 24], "gate": 5, "gate_top": 3.8, "crenels": false, "thick": 3, "top": 5},
     {"type": "wall", "from": [-13.5, 24], "to": [-5, 24], "crenels": true, "thick": 3, "top": 5},
     {"type": "wall", "from": [-17.5, 24], "to": [-13.5, 24], "crenels": false, "thick": 3, "top": 5},
@@ -46,8 +41,8 @@
     {"type": "stairs", "from": [15.5, 35.6], "to": [15.5, 5, 25.3], "width": 3.2, "mat": "stone"},
     {"type": "nutcracker", "pos": [-4.4, 20.8], "scale": 1.4},
     {"type": "nutcracker", "pos": [4.4, 20.8], "scale": 1.4},
-    {"type": "house", "pos": [-23.5, 35.5], "size": [8, 3.2, 8], "rot": 90, "doors": "sn", "color": "f0dcc8"},
-    {"type": "house", "pos": [24, 36], "size": [8, 3.2, 8], "rot": -90, "doors": "sn", "mat": "stone", "roof_color": "b8d0ff"},
+    {"type": "townhouse_red", "pos": [-23.5, 35.5], "rot": 90},
+    {"type": "townhouse_blue", "pos": [24, 36], "rot": -90},
     {"type": "well", "pos": [0, 34]},
     {"type": "crate", "pos": [-8, 31], "rot": 20, "size_m": 1.4},
     {"type": "crate", "pos": [-6.65, 31.35], "rot": 40, "size_m": 1.0},
@@ -56,7 +51,7 @@
     {"type": "crate", "pos": [9.35, 38.35], "rot": 80, "size_m": 1.0},
     {"type": "barrel", "pos": [6.8, 38.5]},
     {"type": "hay", "pos": [9.5, 29], "rot": 20},
-    {"type": "stall", "pos": [-10, 40.5], "rot": 160, "color": "c43c34", "color2": "2f6fc4"},
+    {"type": "stall_red", "pos": [-10, 40.5], "rot": 160},
     {"type": "sled", "pos": [3, 41], "rot": 70},
     {"type": "bench", "pos": [5, 45], "rot": 180},
     {"type": "bench", "pos": [-5, 45], "rot": 180},
@@ -76,7 +71,7 @@
     {"type": "barrel", "pos": [-4.4, 12.6]},
     {"type": "sled", "pos": [4, 14.6], "rot": 110, "color": "7a4fc4"},
     {"type": "snowman", "pos": [-23, 12], "rot": 60},
-    {"type": "stall", "pos": [23.5, 5.5], "rot": -90, "color": "2f8f5a"},
+    {"type": "stall_red", "pos": [23.5, 5.5], "rot": -90},
     {"type": "rock", "pos": [-36, 18], "radius": 1.7, "height": 2.2},
     {"type": "rock", "pos": [-39.5, 2], "radius": 1.7, "height": 2.2},
     {"type": "rock", "pos": [39, 20], "radius": 1.7, "height": 2.2},
@@ -112,6 +107,26 @@
     {"type": "pine", "pos": [33, 34], "scale": 1.7},
     {"type": "pine", "pos": [24, 45], "scale": 1.8},
     {"type": "birch", "pos": [-26, 16.5], "scale": 1.1},
-    {"type": "birch", "pos": [27, 20], "scale": 1.1}
+    {"type": "birch", "pos": [27, 20], "scale": 1.1},
+    {"type": "castle_keep", "pos": [0, 0.05, 0], "mirror": false},
+    {"type": "catapult", "pos": [-22, 28.4], "rot": 80},
+    {"type": "catapult", "pos": [22.4, 28.6], "rot": 100},
+    {"type": "snow_fort", "pos": [-7.4, 17.2], "rot": 180},
+    {"type": "giant_gift", "pos": [16.8, 38.6], "rot": 20},
+    {"type": "giant_gift", "pos": [-18.8, 42], "rot": -15},
+    {"type": "snow_fort", "pos": [3.8, 29.8], "rot": 180},
+    {"type": "giant_gift", "pos": [-15.6, -1.4], "rot": 20},
+    {"type": "barrel", "pos": [-16.8, 1.4]}
+  ],
+  "bonus": [
+    {"kind": "gift", "pos": [0, 14.6]},
+    {"kind": "cocoa", "pos": [-15.5, 21.4]},
+    {"kind": "cocoa", "pos": [24.6, 11.6]},
+    {"kind": "cocoa", "pos": [37, -6]}
+  ],
+  "zones": [
+    {"pos": [0, 0]},
+    {"pos": [-15, 9.6]},
+    {"pos": [15, -9.6]}
   ]
 }

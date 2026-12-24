@@ -47,26 +47,28 @@ func place(o: Dictionary) -> void:
 
 ## Modèle 3D de models/ : ses volumes, ses lampes (light_*), sa fumée et sa partie tournante.
 func _model(o: Dictionary) -> void:
-	var xf := _frame(o)
 	var m := Models.info(_type)
-	var mi := Models.place(_type, xf, root, solid)
 	var low := AABB(Vector3.INF, Vector3.ZERO)
+	var tall := 0.0
 	var floor_ := INF
-	var pts := PackedVector3Array()
 	for shape: Shape3D in m.shapes:
-		if shape is ConcavePolygonShape3D:
-			pts.append_array(shape.get_faces())
-	for p in pts:
-		floor_ = minf(floor_, p.y)
-	for p in pts:  # emprise au sol : ce qui descend sous 0,3 m
-		if p.y < 0.3:
-			low = low.expand(p) if low.position.is_finite() else AABB(p, Vector3.ZERO)
-	if low.position.is_finite():
+		for p: Vector3 in shape.get_faces() if shape is ConcavePolygonShape3D else PackedVector3Array():
+			floor_ = minf(floor_, p.y)
+			tall = maxf(tall, p.y)
+			if p.y < 0.3:  # emprise au sol
+				low = low.expand(p) if low.position.is_finite() else AABB(p, Vector3.ZERO)
+	var ground := low.position.is_finite()
+	# les petits objets épousent la pente, les constructions restent d'aplomb
+	var small: bool = ground and tall < 3.6 and maxf(low.size.x, low.size.z) < 5.6 and o.get("pos", []).size() == 2
+	var xf := _laid(o, low.size.x * 0.9, low.size.z * 0.9) if small else _frame(o)
+	var mi := Models.place(_type, xf, root, solid)
+	if ground:
 		var c := xf * Transform3D(Basis.IDENTITY, Vector3(low.get_center().x, 0, low.get_center().z))
 		_mark(c, low.size.x, low.size.z)
 		if low.size.x > 4.0 and low.size.z > 4.0:
 			_drift(c, low.size.x, low.size.z)
-		if low.size.x < 26.0:
+		var afloat := absf(xf.origin.y - terrain.water_level) < 0.4  # canoë sur l'eau
+		if low.size.x < 26.0 and not afloat and not small:
 			for x: float in [-0.48, 0.48]:
 				for z: float in [-0.48, 0.48]:
 					_foot(c, x * low.size.x, floor_, z * low.size.z)

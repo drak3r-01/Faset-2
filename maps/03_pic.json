@@ -1,6 +1,7 @@
 {
   "name": "Pic de l'Aigle",
   "size": [112, 100],
+  "about": "Un grand chalet au sommet, un tunnel sous la crête et le télésiège au-dessus du vide.",
   "terrain": {"bumps": 2.4, "horizon": "valley", "horizon_height": 100, "forest": 0.6, "hamlets": 2, "shapes": [
     {"pos": [0, 31], "y": 0, "blend": 6, "rough": 0, "keep": 0.05, "paved": 0, "size": [78, 22]},
     {"pos": [-43, 6], "y": 1.6, "blend": 7, "rough": 0, "keep": 0.05, "radius": 9},
@@ -44,7 +45,7 @@
     {"type": "stairs", "from": [10, 23.5], "to": [10, 12.6], "width": 3.2, "mat": "stone"},
     {"type": "stairs", "from": [12, -14.6], "to": [12, -24.6], "width": 3.2, "mat": "stone"},
     {"type": "house", "pos": [-11, 5.6], "size": [11, 3.2, 8.2], "floors": 2, "doors": "sne", "balcony": "e", "doors_up": "", "mat": "wood", "color": "f4d8c0"},
-    {"type": "house", "pos": [12, -6.8], "size": [9, 3.2, 7], "doors": "sno", "mat": "stone", "roof_color": "b8d0ff"},
+    {"type": "gingerbread", "pos": [12, -7.4], "rot": 0},
     {"type": "crate", "pos": [11, 7], "rot": 20, "size_m": 1.4},
     {"type": "crate", "pos": [12.35, 7.35], "rot": 40, "size_m": 1.0},
     {"type": "barrel", "pos": [9.8, 7.5]},
@@ -62,7 +63,6 @@
     {"type": "crate", "pos": [-1.1, 1.2], "rot": 15, "size_m": 1.4},
     {"type": "crate", "pos": [1.3, -0.2], "rot": 50, "size_m": 1.2},
     {"type": "cable", "from": [-25, 33], "to": [-20, -35], "pylons": 3},
-    {"type": "house", "pos": [0, -34], "size": [11, 3.3, 8.2], "floors": 2, "doors": "sne", "balcony": "s", "color": "ffe2c4", "lights": true},
     {"type": "radar", "pos": [14, -37.5], "radius": 2.8},
     {"type": "antenna", "pos": [21, -33], "height": 16},
     {"type": "crate", "pos": [-8.5, -28], "rot": 30, "size_m": 1.4},
@@ -78,11 +78,11 @@
     {"type": "bench", "pos": [-14.6, -34.5], "rot": 90},
     {"type": "bench", "pos": [-12, -37], "rot": 0},
     {"type": "snowmobile", "pos": [17, -28.6], "rot": 60},
-    {"type": "house", "pos": [-8, 34.5], "size": [10, 3.4, 8], "rot": 180, "doors": "sno", "color": "ffd9d0"},
-    {"type": "house", "pos": [9, 34.5], "size": [9, 3.4, 8], "rot": 180, "doors": "sne", "mat": "wood", "roof_color": "b8d0ff"},
-    {"type": "house", "pos": [27, 35], "size": [8, 3.2, 7], "rot": 180, "doors": "so", "color": "e6f0d8"},
-    {"type": "stall", "pos": [-16, 27], "color": "2f6fc4", "rot": 20},
-    {"type": "stall", "pos": [18, 27.5], "color": "d63a3a", "rot": -20},
+    {"type": "townhouse_red", "pos": [-8, 34.5], "rot": 180},
+    {"type": "townhouse_green", "pos": [9, 34.5], "rot": 180},
+    {"type": "townhouse_blue", "pos": [27, 35], "rot": 180},
+    {"type": "stall_green", "pos": [-16, 27], "rot": 20},
+    {"type": "stall_red", "pos": [18, 27.5], "rot": -20},
     {"type": "crate", "pos": [-2, 24.5], "rot": 15, "size_m": 1.4},
     {"type": "crate", "pos": [-0.6499999999999999, 24.85], "rot": 35, "size_m": 1.0},
     {"type": "barrel", "pos": [-3.2, 25.0]},
@@ -98,7 +98,6 @@
     {"type": "snowmobile", "pos": [-30, 27.5], "rot": 30},
     {"type": "hay", "pos": [0, 20], "rot": 10},
     {"type": "snowman", "pos": [1, 29.5], "rot": 180},
-    {"type": "snowman", "pos": [-4, -24.6], "rot": 0},
     {"type": "snowman", "pos": [33, 28], "rot": 220},
     {"type": "campfire", "pos": [20, 31.5]},
     {"type": "campfire", "pos": [5.5, -10.8]},
@@ -164,6 +163,27 @@
     {"type": "pine", "pos": [18, 16], "scale": 1.5},
     {"type": "pine", "pos": [-18, 16.5], "scale": 1.4},
     {"type": "birch", "pos": [-31, 9.6], "scale": 1.1},
-    {"type": "birch", "pos": [30, 10], "scale": 1.1}
+    {"type": "birch", "pos": [30, 10], "scale": 1.1},
+    {"type": "lodge", "pos": [0, -35.4]},
+    {"type": "sleigh", "pos": [-25.4, -41.4]},
+    {"type": "snow_fort", "pos": [-26, 34.6], "rot": 180},
+    {"type": "snow_fort", "pos": [30.6, 27.6], "rot": 180},
+    {"type": "giant_gift", "pos": [24.8, -39.2], "rot": 20},
+    {"type": "giant_gift", "pos": [-18.4, 33.4], "rot": 35}
+  ],
+  "bonus": [
+    {"kind": "gift", "pos": [0, -25.4]},
+    {"kind": "gift", "pos": [0, 26.4]},
+    {"kind": "cocoa", "pos": [-20.6, -8.6]},
+    {"kind": "cocoa", "pos": [20.4, -9.4]},
+    {"kind": "cocoa", "pos": [-16, -29]},
+    {"kind": "cocoa", "pos": [16, -32]},
+    {"kind": "cocoa", "pos": [-25, 28.6]},
+    {"kind": "cocoa", "pos": [30, 30.4]}
+  ],
+  "zones": [
+    {"pos": [0, 8.4]},
+    {"pos": [0, -26.6]},
+    {"pos": [0, 30.2]}
   ]
 }

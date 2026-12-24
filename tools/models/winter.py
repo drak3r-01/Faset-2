@@ -398,13 +398,20 @@ def castle_keep(m):
         both(m, "stone", c, s, bevel=0.02)
     stairs(m, (-3.9, F, -3.5), (-3.9, Y1 + 0.3, 2.95), 1.6, "stone", (1, 1, 1), tint((0.9, 0.9, 0.9)))
     rail(m, [(-2.95, Y1 + 0.3, -3.7), (-2.95, Y1 + 0.3, 2.9)], 0.9, OAK, 1.3)
-    for k in range(4):  # créneaux
+    for k in range(4):  # créneaux, ouverts au milieu de trois côtés pour y brancher un pont ou un escalier
+        gap = k != 3  # côté -X : la trémie de l'escalier est juste derrière
         with m.at((0, 0, 0), turn(90 * k)):
             b, _ = m.xf[-1]
-            m.box("stone", (0, Y1 + 0.75, S), (10.7, 0.9, 0.6), bevel=0.04)
-            m.solid(b @ v3(0, Y1 + 0.75, S), (10.7, 0.9, 0.6), b)
+            for x, w in ((-3.35, 4.0), (3.35, 4.0)) if gap else ((0, 10.7),):
+                m.box("stone", (x, Y1 + 0.75, S), (w, 0.9, 0.6), bevel=0.04)
+                m.solid(b @ v3(x, Y1 + 0.75, S), (w, 0.9, 0.6), b)
+            if gap:  # seuil jusqu'au bord du donjon
+                m.box("stone", (0, Y1 + 0.15, S + 0.2), (2.8, 0.3, 0.9), bevel=0.02)
+                m.solid(b @ v3(0, Y1 + 0.15, S + 0.2), (2.8, 0.3, 0.9), b)
             for i in range(6):
                 x = -4.5 + i * 1.8
+                if gap and abs(x) < 1.5:
+                    continue
                 m.box("stone", (x, Y1 + 1.55, S), (0.95, 0.75, 0.6), bevel=0.04)
                 m.solid(b @ v3(x, Y1 + 1.55, S), (0.95, 0.75, 0.6), b)
                 m.box("snow", (x, Y1 + 1.97, S), (1.0, 0.16, 0.66), bevel=0.06)
@@ -425,7 +432,6 @@ def castle_keep(m):
         for z in (-2.2, 2.2):
             m.lathe("stone", (x, F, z), [(0, 0), (0.5, 0), (0.36, 0.2), (0.32, H - 0.4), (0.55, H), (0, H)], 8)
             m.solid((x, F + H / 2, z), (0.62, H, 0.62))
-    both(m, "board", (4.1, F + 0.45, 0), (0.8, 0.9, 0.0 + 1.0), GOLD, bevel=0.05) if False else None
     both(m, "board", (0.2, F + 0.45, 0), (1.2, 0.9, 3.2), OAK, bevel=0.05)
     for z in (-1.0, 1.0):
         lantern(m, (0.2, F + 1.1, z), 1.4)
@@ -516,7 +522,7 @@ def icebreaker(m):
         wall(m, a, e, Y, Y + 2.6, q, "metal", WHITE_, 0.14)
         windows(m, a, e, Y, [k for k in q if k[2]], frame_c=GREY, bars=(0, 0), depth=0.2)
     both(m, "metal", (-5.5, Y + 2.68, 0), (6.4, 0.16, 4.8), WHITE_, bevel=0.02)
-    stairs(m, (-0.6 + 0.6, Y, -1.0), (-2.5, Y + 2.76, -1.0), 1.0, "metal", GREY, HULL) if False else stairs(m, (-11.8, Y, 1.2), (-8.6, Y + 2.76, 1.2), 1.1, "metal", GREY, HULL)
+    stairs(m, (-11.8, Y, 1.2), (-8.6, Y + 2.76, 1.2), 1.1, "metal", GREY, HULL)
     rail(m, [(-8.6, Y + 2.76, 0.5), (-8.6, Y + 2.76, -2.3), (-2.4, Y + 2.76, -2.3), (-2.4, Y + 2.76, 2.3), (-8.6, Y + 2.76, 2.3), (-8.6, Y + 2.76, 1.9)], 0.95, HULL, 1.2, 0.035, "metal")
     Y2 = Y + 2.76
     for a, e, q in (((-6.6, 1.5), (-3.2, 1.5), [(0, 2.6, 0.9, 1.8)]), ((-3.2, -1.5), (-6.6, -1.5), [(0, 2.6, 0.9, 1.8)]), ((-3.2, 1.5), (-3.2, -1.5), [(0, 2.4, 0.9, 1.8)]), ((-6.6, -1.5), (-6.6, 1.5), [(0, 1.3, 0, 2.1)])):

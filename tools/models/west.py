@@ -472,5 +472,14 @@ def rail_car(m):
     barrel(m, (2.6, 1.1, -0.4), 1.1, PLANK)
 
 
+@model
+def rail_track(m):
+    """8 m de voie ferrée le long de X, à mettre bout à bout sur un sol plat."""
+    for i in range(12):
+        m.box("wood", (-3.67 + i * 0.667, 0.04, rng.uniform(-0.05, 0.05)), (0.24, 0.2, 2.4), tint(PLANK, rng.uniform(0.6, 0.85)), bevel=0.02, grain=2)
+    for z in (-0.82, 0.82):
+        m.box("metal", (0, 0.2, z), (8.0, 0.14, 0.09), tint("6d5a50"), bevel=0.015)
+
+
 if __name__ == "__main__":
     main()
