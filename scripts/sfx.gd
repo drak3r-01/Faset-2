@@ -16,7 +16,7 @@ var _wind := AudioStreamPlayer.new()
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	for id: String in ["throw", "splat", "boom", "hit", "kill", "hurt", "step0", "step1", "step2",
-			"jump", "slide", "reload", "wall", "click", "wind", "music"]:
+			"jump", "slide", "reload", "wall", "click", "wind", "music", "dash", "power", "pickup", "frost", "head"]:
 		_streams[id] = load("res://assets/%s.wav" % id)
 	for i in VOICES_3D:
 		var p := AudioStreamPlayer3D.new()

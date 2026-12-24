@@ -33,7 +33,7 @@ func _ready() -> void:
 	game.notice.connect(menu.toast)
 	game.finished.connect(func() -> void: _leave(""))
 	game.loaded.connect(_on_loaded)
-	multiplayer.connected_to_server.connect(func() -> void: game.sv_hello.rpc_id(1, Settings.player_name, Game.VERSION))
+	multiplayer.connected_to_server.connect(func() -> void: game.sv_hello.rpc_id(1, Settings.player_name, Game.VERSION, Settings.kind))
 	multiplayer.connection_failed.connect(func() -> void: _leave("Connexion impossible. Vérifie l'adresse et le pare-feu."))
 	multiplayer.server_disconnected.connect(func() -> void: _leave("L'hôte a fermé la partie."))
 	_demo()

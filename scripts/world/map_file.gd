@@ -20,6 +20,7 @@ static func list() -> Array[Dictionary]:
 				continue
 			var data := read(dir.path_join(file))
 			if not data.is_empty():
+				data["image"] = dir.path_join(file.get_basename() + ".png")
 				out.append(data)
 	return out
 
@@ -40,6 +41,17 @@ static func read(path: String) -> Dictionary:
 	return json.data
 
 
+## Image de la map (même nom que son fichier, en .png), ou null.
+static func picture(data: Dictionary) -> Texture2D:
+	var path := str(data.get("image", ""))
+	if path.begins_with("res://"):
+		return load(path) if ResourceLoader.exists(path) else null
+	if not FileAccess.file_exists(path):
+		return null
+	var img := Image.load_from_file(path)
+	return ImageTexture.create_from_image(img) if img else null
+
+
 ## Renvoie "" si la map est valable, sinon le problème en clair.
 static func check(data: Variant) -> String:
 	if not data is Dictionary:
@@ -49,7 +61,7 @@ static func check(data: Variant) -> String:
 	for key: String in ["terrain", "water", "sky"]:
 		if not data.get(key, {}) is Dictionary:
 			return "« %s » doit être un objet { ... }" % key
-	for pair: Array in [["objects", MAX_OBJECTS], ["spawns", 64]]:
+	for pair: Array in [["objects", MAX_OBJECTS], ["spawns", 64], ["bonus", 32], ["zones", 8]]:
 		var problem := _check_list(data.get(pair[0], []), pair[0], pair[1])
 		if problem != "":
 			return problem

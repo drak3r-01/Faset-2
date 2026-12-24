@@ -82,6 +82,8 @@ func _add_back() -> void:
 
 
 func _home() -> void:
+	_title.visible = true
+	_panel.position = Vector2(70, 262)
 	_page("Pause" if in_match else "", false)
 	var first: Button
 	if in_match:
@@ -102,26 +104,90 @@ func _home() -> void:
 
 
 func _setup(multi: bool) -> void:
-	_page("Partie à plusieurs" if multi else "Contre les bots")
+	_page("Partie à plusieurs" if multi else "Contre les bots", false)
+	_title.visible = false
+	_panel.position = Vector2(50, 40)
 	var o: Dictionary = Settings.match_opts
 	_maps = MapFile.list()
-	_box.add_child(Ui.choice("Map", _maps.map(func(m: Dictionary) -> String: return m.name), o.map, func(i: int) -> void: o.map = i))
-	_box.add_child(Ui.choice("Mode", ["Mêlée générale", "Équipes"], o.mode, func(i: int) -> void: o.mode = i))
+	o.map = clampi(o.map, 0, _maps.size() - 1)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 26)
+	_box.add_child(columns)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 10)
+	columns.add_child(left)
+
+	var about := Ui.label("", 20, Ui.ICE)
+	var pick_map := func(i: int) -> void:
+		o.map = i
+		about.text = str(_maps[i].get("about", ""))
+	left.add_child(_grid(_maps.map(func(m: Dictionary) -> Dictionary:
+		return {"text": m.name, "image": MapFile.picture(m)}), o.map, Vector2(190, 112), pick_map))
+	left.add_child(about)
+	pick_map.call(o.map)
+
+	var power := Ui.label("", 20, Ui.ICE)
+	var pick_kind := func(i: int) -> void:
+		Settings.kind = i
+		var k := Kinds.LIST[i]
+		power.text = "%s : %s\nEn permanence : %s. Vie : %d." % [k.power, k.about, k.trait.to_lower(), k.hp]
+	left.add_child(_grid(range(Kinds.LIST.size()).map(func(i: int) -> Dictionary:
+		return {"text": Kinds.LIST[i].name, "image": load("res://assets/kind%d.png" % i), "color": Kinds.LIST[i].color.darkened(0.45)}), Settings.kind, Vector2(190, 112), pick_kind))
+	left.add_child(power)
+	pick_kind.call(Settings.kind)
+
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 12)
+	columns.add_child(right)
+	var mode_tip := Ui.label("", 18, Ui.ICE)
+	var pick_mode := func(i: int) -> void:
+		o.mode = i
+		mode_tip.text = ["Chacun pour soi, le plus de gels gagne.", "Rouges contre bleus, le plus de gels gagne.", "Deux équipes se disputent un cercle lumineux\nqui se déplace : un point par seconde tenue."][i]
+	right.add_child(Ui.choice("Mode", Game.MODES, o.mode, pick_mode))
+	right.add_child(mode_tip)
+	pick_mode.call(clampi(o.mode, 0, Game.MODES.size() - 1))
 	var counts: Array = range(1 if multi else 2, Game.MAX_PLAYERS + 1)
-	_box.add_child(Ui.choice("Joueurs, bots compris", counts, counts.find(int(o.fill)), func(i: int) -> void: o.fill = counts[i]))
-	_box.add_child(Ui.choice("Niveau des bots", ["Facile", "Normal", "Difficile"], o.level, func(i: int) -> void: o.level = i))
+	right.add_child(Ui.choice("Joueurs", counts, counts.find(int(o.fill)), func(i: int) -> void: o.fill = counts[i]))
+	right.add_child(Ui.choice("Bots", ["Facile", "Normal", "Difficile"], o.level, func(i: int) -> void: o.level = i))
 	if multi:
-		_box.add_child(Ui.choice("Ouvrir à Internet", ["Non", "Oui"], int(_internet), func(i: int) -> void: _internet = i == 1))
-		var tip := Ui.label("« Oui » demande à ta box d'ouvrir le port UDP %d.\nSur le même réseau, laisse « Non »." % Net.PORT, 17, Ui.ICE)
-		_box.add_child(tip)
+		right.add_child(Ui.choice("Internet", ["Non", "Oui"], int(_internet), func(i: int) -> void: _internet = i == 1))
+		right.add_child(Ui.label("« Oui » demande à ta box d'ouvrir\nle port UDP %d. Sur le même\nréseau, laisse « Non »." % Net.PORT, 17, Ui.ICE))
 	var go := Ui.button("Lancer", func() -> void:
 		Settings.save()
 		if multi:
 			host.emit(o, _internet)
 		else:
-			play.emit(o), true, 30)
-	_box.add_child(go)
+			play.emit(o), true, 34)
+	right.add_child(go)
+	right.add_child(Ui.button("Retour", func() -> void:
+		Settings.save()
+		_home(), false, 22))
 	go.grab_focus()
+
+
+## Cartes illustrées, cinq par ligne ; `items` : {text, image, color}.
+func _grid(items: Array, index: int, card: Vector2, changed: Callable) -> Control:
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	var group := ButtonGroup.new()
+	for i in items.size():
+		var b := Ui.card(items[i].text, items[i].image, card, items[i].get("color", Color(0.13, 0.27, 0.48)))
+		b.button_group = group
+		b.button_pressed = i == index
+		b.toggled.connect(func(on: bool) -> void:
+			if on:
+				Sfx.play("click", 0.7)
+				changed.call(i))
+		grid.add_child(b)
+	if items.size() <= 10:
+		return grid
+	var scroll := ScrollContainer.new()  # au-delà de deux lignes (maps ajoutées), on fait défiler
+	scroll.custom_minimum_size = Vector2(card.x * 5 + 60, (card.y + 36) * 2 + 14)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(grid)
+	return scroll
 
 
 func _join_page() -> void:
@@ -166,6 +232,7 @@ func _settings_page() -> void:
 	_box.add_child(Ui.choice("Qualité graphique", Settings.QUALITY_NAMES, Settings.quality, func(i: int) -> void:
 		Settings.quality = i as Settings.Quality
 		Settings.apply()))
+	_box.add_child(Ui.choice("Aide à la visée", Aim.LEVELS.map(func(l: Dictionary) -> String: return l.name), Settings.aim_assist, func(i: int) -> void: Settings.aim_assist = i))
 	_box.add_child(Ui.slider("Sensibilité", 0.1, 3.0, Settings.sensitivity, "%.2f", func(v: float) -> void: Settings.sensitivity = v))
 	_box.add_child(Ui.slider("Champ de vision", 70, 120, Settings.fov, "%d°", func(v: float) -> void: Settings.fov = v))
 	_box.add_child(Ui.slider("Volume", 0, 1, Settings.volume, "%.2f", func(v: float) -> void:
@@ -184,11 +251,12 @@ func _help_page() -> void:
 	for row: Array in [[move, "Se déplacer"], [Settings.key_label("jump"), "Sauter"],
 			[Settings.key_label("slide"), "Glisser (en courant) ou se baisser"], ["Clic gauche", "Lancer une boule"],
 			["Clic droit maintenu", "Grosse boule : dégâts de zone"], [Settings.key_label("reload"), "Refaire des boules"],
-			[Settings.key_label("wall"), "Dresser un mur de neige"], [Settings.key_label("scores"), "Scores"], ["Échap", "Pause"]]:
+			[Settings.key_label("wall"), "Dresser un mur de neige"],
+			["%s ou F" % Settings.key_label("power"), "Pouvoir de ta classe"], ["1 à 5", "Changer de classe"], [Settings.key_label("scores"), "Scores"], ["Échap", "Pause"]]:
 		var line := HBoxContainer.new()
 		var key := Ui.label(row[0], 22, Ui.ACCENT)
 		key.custom_minimum_size.x = 230
 		line.add_child(key)
 		line.add_child(Ui.label(row[1], 22))
 		_box.add_child(line)
-	_box.add_child(Ui.label("Glisse puis saute pour garder ton élan !", 20, Ui.ICE))
+	_box.add_child(Ui.label("Vise l'ennemi, pas devant lui : le lancer anticipe sa course.\nGlisse puis saute pour garder ton élan !", 20, Ui.ICE))

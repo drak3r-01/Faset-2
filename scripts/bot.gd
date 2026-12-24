@@ -4,11 +4,12 @@ class_name Bot
 const NAMES: Array[String] = ["Flocon", "Moufle", "Glaçon", "Yéti", "Pingouin", "Rudolphe", "Lutin", "Marmotte",
 	"Blizzard", "Bouboule", "Chamois", "Igloo", "Cannelle", "Husky", "Verglas", "Bonnet"]
 
-## Par niveau : erreur de visée (rad), temps de réaction (s), vitesse de rotation (rad/s), cadence.
+## Par niveau : erreur de visée (rad), temps de réaction (s), vitesse de rotation (rad/s), cadence,
+## vivacité des esquives, envie de se servir du pouvoir (par image).
 const LEVELS: Array[Dictionary] = [
-	{"error": 0.085, "react": 0.75, "turn": 3.5, "delay": 0.75, "lead": 0.55},
-	{"error": 0.045, "react": 0.42, "turn": 6.0, "delay": 0.45, "lead": 0.85},
-	{"error": 0.018, "react": 0.22, "turn": 10.0, "delay": 0.28, "lead": 1.0},
+	{"error": 0.1, "react": 0.85, "turn": 3.2, "delay": 0.85, "lead": 0.5, "dodge": 0.55, "power": 0.006},
+	{"error": 0.058, "react": 0.48, "turn": 5.5, "delay": 0.5, "lead": 0.8, "dodge": 0.75, "power": 0.015},
+	{"error": 0.022, "react": 0.24, "turn": 10.0, "delay": 0.3, "lead": 1.0, "dodge": 1.0, "power": 0.05},
 ]
 
 var me: Player
@@ -51,6 +52,7 @@ func think(dt: float) -> void:
 	me.want_wall = false
 	me.want_jump = false
 	me.want_low = false
+	me.want_power = false
 	_look -= dt
 	if _look <= 0.0:
 		_look = 0.18
@@ -71,7 +73,7 @@ func think(dt: float) -> void:
 	else:
 		me.want_heavy = false
 		_heavy_hold = 0.0
-		me.want_reload = me.ammo < Player.AMMO - 3
+		me.want_reload = me.ammo < me.max_ammo() - 3
 		if me.wish != Vector2.ZERO:
 			var ahead := _path[_at] - me.global_position if _at < _path.size() else -me.basis.z
 			_turn(atan2(-ahead.x, -ahead.z), 0.0, dt, 0.6)
@@ -147,7 +149,7 @@ func _navigate(dt: float, fighting: bool) -> void:
 		me.want_low = me.sliding or (_strafe_left < 0.25 and randf() < 0.02)
 	else:
 		me.want_low = me.sliding or (forward.length() > 9.0 and randf() < 0.004)
-	var here := Basis(Vector3.UP, -me.yaw) * move.normalized()
+	var here := Basis(Vector3.UP, -me.yaw) * move.normalized() * (float(skill.dodge) if fighting else 1.0)
 	me.wish = Vector2(here.x, -here.z)
 
 
@@ -161,8 +163,10 @@ func _safe(move: Vector3) -> bool:
 
 
 func _plan() -> void:
-	var goal := Vector3.INF
-	if _target:
+	var goal := _prize()
+	if goal != Vector3.INF:
+		pass
+	elif _target:
 		goal = _target.global_position
 	elif randf() < 0.6:  # aller là où il y a de l'action
 		var best := INF
@@ -181,6 +185,36 @@ func _plan() -> void:
 	_at = 1 if _path.size() > 1 else 0
 
 
+## Ce qui vaut le détour : se soigner, tenir la zone, attraper un cadeau proche.
+func _prize() -> Vector3:
+	var stakes := game.stakes
+	if game.mode == Game.Mode.ZONE and not stakes.zones.is_empty() and me.pid % 4 != 0:
+		var spot := stakes.zones[stakes.zone]
+		var a := me.pid * 2.4 + game.now * 0.2  # chacun son coin de la zone, sans rester planté
+		if me.global_position.distance_to(spot) > Stakes.ZONE_RADIUS * 0.8 or _target == null:
+			return spot + Vector3(cos(a), 0, sin(a)) * Stakes.ZONE_RADIUS * 0.6
+	var best := Vector3.INF
+	var near := 26.0
+	for i in stakes.items:
+		if i.ready and (i.kind == "gift" or me.hp < me.max_hp * 0.55):
+			var d := me.global_position.distance_to(i.pos)
+			if d < near:
+				near = d
+				best = i.pos
+	return best
+
+
+func _use_power(dist: float) -> void:
+	if me.power_left > 0.0 or randf() > float(skill.power):
+		return
+	match me.kind:
+		Kinds.ELF: me.want_power = dist > 12.0 or me.hp < 50.0
+		Kinds.YETI: me.want_power = dist < Powers.SLAM_REACH * 0.7
+		Kinds.GUNNER: me.want_power = dist < 30.0
+		Kinds.BUILDER: me.want_power = dist < Powers.TURRET_REACH
+		Kinds.FAIRY: me.want_power = dist < 22.0
+
+
 func _fight(dt: float) -> void:
 	var speed := Game.HEAVY_SPEED if _heavy_hold > 0.0 else Game.BALL_SPEED
 	var from := me.eye_pos()
@@ -194,6 +228,7 @@ func _fight(dt: float) -> void:
 	var want_pitch := atan2(to.y, Vector2(to.x, to.z).length()) + _error.y
 	_turn(want_yaw, want_pitch, dt, 1.0)
 
+	_use_power(from.distance_to(chest))
 	_fire_left -= dt
 	var aligned := absf(angle_difference(me.yaw, want_yaw)) < 0.06 and absf(me.pitch - want_pitch) < 0.08
 	if _heavy_hold > 0.0:
@@ -204,11 +239,11 @@ func _fight(dt: float) -> void:
 	elif _seen_for > float(skill.react) and aligned and _fire_left <= 0.0:
 		_new_error()
 		if me.ammo >= Player.HEAVY_COST and randf() < 0.16:
-			_heavy_hold = Player.HEAVY_TIME + 0.05
+			_heavy_hold = float(me.stat("heavy", Player.HEAVY_TIME)) + 0.05
 			me.want_heavy = true
 		else:
 			me.want_throw = true
-			_fire_left = float(skill.delay) * randf_range(0.7, 1.4)
+			_fire_left = float(skill.delay) * randf_range(0.7, 1.4) * (0.35 if game.now < me.burst_until else 1.0)
 	if me.hp < 55.0 and me.wall_left <= 0.0 and to.length() > 8.0 and randf() < 0.03:
 		me.want_wall = true
 

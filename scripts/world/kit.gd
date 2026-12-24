@@ -102,6 +102,39 @@ func lathe(mat: String, xf: Transform3D, profile: PackedVector2Array, sides := 8
 	return v
 
 
+## Ellipsoïde lisse ; `radii` : demi-axes.
+func ball(mat: String, xf: Transform3D, radii: Vector3, color := Color.WHITE, sides := 12) -> void:
+	var rows := maxi(sides / 2, 3)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	for i in rows:
+		for j in sides:
+			var q: Array[Vector3] = []
+			for ij: Vector2i in [Vector2i(i, j), Vector2i(i, j + 1), Vector2i(i + 1, j + 1), Vector2i(i + 1, j)]:
+				var up := PI * (float(ij.x) / rows - 0.5)
+				var a := TAU * ij.y / sides
+				q.append(Vector3(cos(a) * cos(up), sin(up), sin(a) * cos(up)))
+			for t: int in ([0, 2, 3] if i == 0 else []) + ([0, 1, 2] if i == rows - 1 else []) + ([0, 1, 2, 0, 2, 3] if i > 0 and i < rows - 1 else []):
+				v.append(q[t] * radii)
+				n.append((q[t] / radii).normalized())
+	add(mat, xf, v, n, color)
+
+
+## Membre arrondi de a à b : cône terminé par deux boules.
+func limb(mat: String, a: Vector3, b: Vector3, ra: float, rb: float, color := Color.WHITE, sides := 10) -> void:
+	var dir := (b - a).normalized()
+	var turn := Basis(Quaternion(Vector3.UP, dir)) if dir.y > -0.999 else Basis(Vector3.RIGHT, PI)
+	var length := a.distance_to(b)
+	var prof := PackedVector2Array()
+	for i in 4:
+		var t := PI * 0.5 * i / 3.0
+		prof.append(Vector2(sin(t) * ra, -cos(t) * ra))
+	for i in 4:
+		var t := PI * 0.5 * i / 3.0
+		prof.append(Vector2(cos(t) * rb, length + sin(t) * rb))
+	lathe(mat, Transform3D(turn, a), prof, sides, color, true)
+
+
 ## Peau facettée tendue entre des anneaux superposés, de bas en haut.
 func skin(mat: String, xf: Transform3D, rings: Array[PackedVector3Array], color := Color.WHITE) -> PackedVector3Array:
 	var v := PackedVector3Array()

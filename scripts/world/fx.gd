@@ -4,9 +4,20 @@ extends Node3D
 
 const BURSTS := 20
 const DECALS := 40
+const RINGS := 6
+
+## Enveloppe lumineuse posée sur le décor : zone de givre, zone à tenir.
+class Glow extends Node3D:
+	var mat: ShaderMaterial
+
+	func tint(color: Color) -> void:
+		if mat:
+			mat.set_shader_parameter("color", color)
 
 var _bursts: Array[GPUParticles3D] = []
 var _decals: Array[Decal] = []
+var _rings: Array[MeshInstance3D] = []
+var _next_ring := 0
 var _next_burst := 0
 var _next_decal := 0
 
@@ -38,6 +49,11 @@ func _ready() -> void:
 		p.visibility_aabb = AABB(Vector3(-5, -5, -5), Vector3(10, 10, 10))
 		add_child(p)
 		_bursts.append(p)
+	for i in RINGS:
+		var r := _shell(SphereMesh.new(), 0.5)
+		r.visible = false
+		add_child(r)
+		_rings.append(r)
 	for i in DECALS:
 		var d := Decal.new()
 		d.texture_albedo = load("res://assets/splat.png")
@@ -65,6 +81,95 @@ func splat(pos: Vector3, normal: Vector3, size: float) -> void:
 	d.size = Vector3(size, 0.5, size)
 	d.global_transform = Transform3D(_facing(normal) * Basis(Vector3.UP, randf() * TAU), pos)
 	d.visible = true
+
+
+## Onde de choc qui s'étend jusqu'à `reach` mètres.
+func ring(pos: Vector3, reach: float, color: Color) -> void:
+	if _rings.is_empty():
+		return
+	var r := _rings[_next_ring]
+	_next_ring = (_next_ring + 1) % RINGS
+	var mat: ShaderMaterial = r.material_override
+	mat.set_shader_parameter("color", color)
+	r.position = pos
+	r.visible = true
+	var grow := func(k: float) -> void:
+		r.scale = Vector3.ONE * lerpf(0.4, reach * 2.0, 1.0 - pow(1.0 - k, 3.0))
+		mat.set_shader_parameter("power", 1.0 - k * k)
+	grow.call(0.0)
+	var tw := r.create_tween()
+	tw.tween_method(grow, 0.0, 1.0, 0.45)
+	tw.tween_callback(func() -> void: r.visible = false)
+
+
+static func _shell(mesh: Mesh, width: float) -> MeshInstance3D:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/pulse.gdshader")
+	m.set_shader_parameter("noise_tex", load("res://assets/noise.png"))
+	m.set_shader_parameter("width", width)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## Zone de givre : cristaux au sol, paroi bleutée et flocons.
+func frost(reach: float, color: Color) -> Node3D:
+	var root := beacon(reach, 2.4)
+	root.tint(color)
+	if DisplayServer.get_name() == "headless":
+		return root
+	var d := Decal.new()
+	d.texture_albedo = load("res://assets/frost.png")
+	d.size = Vector3(reach * 2.0, 4.0, reach * 2.0)
+	d.rotation.y = randf() * TAU
+	root.add_child(d)
+	var pm := _plume(root, Vector3(0, 0.1, 0), 46, 1.6, _quad(0.16, Color(0.8, 0.95, 1.0), true), 1.6)
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(reach * 0.7, 0.05, reach * 0.7)
+	pm.alpha_curve = _curve([Vector2(0, 0), Vector2(0.2, 1), Vector2(1, 0)])
+	root.scale = Vector3.ONE * 0.1
+	root.create_tween().tween_property(root, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return root
+
+
+## Colonne de lumière basse qui dessine un cercle au sol.
+func beacon(radius: float, height := 5.0) -> Glow:
+	var root := Glow.new()
+	if DisplayServer.get_name() == "headless":
+		return root
+	var tube := CylinderMesh.new()
+	tube.top_radius = radius
+	tube.bottom_radius = radius
+	tube.height = height + 1.5
+	tube.radial_segments = 48
+	tube.cap_top = false
+	tube.cap_bottom = false
+	var mi := _shell(tube, 0.6)
+	mi.position.y = height * 0.5 - 0.75
+	root.mat = mi.material_override
+	root.mat.set_shader_parameter("wall", 1.0)
+	root.add_child(mi)
+	return root
+
+
+## Halo flottant autour d'un objet à ramasser.
+func halo(color: Color, size: float) -> Node3D:
+	var root := Node3D.new()
+	if DisplayServer.get_name() == "headless":
+		return root
+	var pm := _plume(root, Vector3(0, 0.5, 0), 12, 1.4, _quad(0.14, color, true), 1.1)
+	pm.emission_sphere_radius = size * 0.5
+	pm.alpha_curve = _curve([Vector2(0, 0), Vector2(0.2, 1), Vector2(1, 0)])
+	var q := _quad(size * 2.4, Color(color, 0.28), true)
+	(q.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.position.y = 1.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	return root
 
 
 func clear() -> void:

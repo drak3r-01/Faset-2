@@ -29,6 +29,7 @@ func _ready() -> void:
 		Input.action_press(key)
 	var game: Game = main.game
 	var left := float(a.wait)
+	get_viewport().disable_3d = true  # rien à dessiner avant la photo : le rendu logiciel est lent
 	while left > 0.0:
 		await get_tree().process_frame
 		left -= get_process_delta_time()
@@ -56,6 +57,7 @@ func _ready() -> void:
 				break
 	if a.pause != "":
 		main.menu.open(true)
+	get_viewport().disable_3d = false
 	if a.out != "":
 		Settings.quality = int(a.q) as Settings.Quality
 		Settings.apply()

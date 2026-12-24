@@ -84,7 +84,7 @@ func _test_map(index: int, title: String) -> void:
 	var game := Game.new()
 	add_child(game)
 	var t0 := Time.get_ticks_msec()
-	game.start({"map": index, "mode": index % 2, "fill": 10, "level": 1, "demo": true})
+	game.start({"map": index, "mode": index % 3, "fill": 10, "level": 1, "demo": true})
 	print("  chargement : %d ms" % (Time.get_ticks_msec() - t0))
 	var map := game.map
 	_check(map.walk_points.size() >= 40, "zones accessibles aux bots (%d points)" % map.walk_points.size())

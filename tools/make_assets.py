@@ -345,7 +345,57 @@ def sounds():
     wav("music", s, 0.6)
 
 
+def powers():
+    """Sons et images des pouvoirs et des cadeaux."""
+    t = t_(0.35)
+    wav("dash", hiss(0.35, 400, 4000) * np.sin(np.pi * (t / 0.35) ** 0.5) ** 2, 0.7)
+    t = t_(0.7)
+    sweep = np.sin(2 * np.pi * (220 * t + 420 * t ** 2)) * np.exp(-t * 4)
+    wav("power", sweep + 0.5 * bell(660, 0.7, 6) + 0.4 * hiss(0.7, 200, 2000) * np.exp(-t * 6), 0.7)
+    s = np.zeros(int(SR * 0.6))
+    for i, f in enumerate((784, 988, 1175, 1568)):
+        b = bell(f, 0.35, 9)
+        s[int(i * 0.05 * SR):][:len(b)] += b
+    wav("pickup", s, 0.55)
+    t = t_(0.9)
+    s = hiss(0.9, 2500, 11000) * np.exp(-t * 5) * 0.5
+    for i in range(9):
+        b = bell(rng.uniform(1800, 4200), 0.4, 14)
+        s[int(rng.uniform(0, 0.45) * SR):][:len(b)] += b * 0.4
+    wav("frost", s, 0.65)
+    wav("head", bell(1760, 0.28, 14) + 0.7 * bell(2637, 0.28, 16) + 0.3 * crunch(0.28), 0.55)
+
+    # rosace de givre : branches qui se divisent depuis le centre
+    S = 1024
+    img = Image.new("RGBA", (S, S))
+    d = ImageDraw.Draw(img)
+
+    def grow(x, y, a, l, w):
+        if l < 16:
+            return
+        x2, y2 = x + np.cos(a) * l, y + np.sin(a) * l
+        d.line([(x, y), (x2, y2)], fill=(236, 250, 255, 235), width=max(int(w), 2))
+        for k in (-1, 1):
+            grow(x + (x2 - x) * 0.55, y + (y2 - y) * 0.55, a + k * 1.0, l * rng.uniform(0.35, 0.5), w * 0.6)
+        grow(x2, y2, a + rng.normal(0, 0.16), l * rng.uniform(0.72, 0.9), w * 0.8)
+    for i in range(16):
+        grow(S / 2, S / 2, 2 * np.pi * (i + rng.uniform(-.2, .2)) / 16, S * 0.115, 11)
+    a = np.asarray(img, float)
+    y, x = np.mgrid[-1:1:S * 1j, -1:1:S * 1j]
+    r = np.hypot(x, y)
+    base = np.clip((1 - r) / 0.12, 0, 1) * (0.42 + 0.2 * np.sin(r * 26))
+    alpha = np.maximum(a[..., 3] / 255 * np.clip((1 - r) / 0.06, 0, 1), base)
+    rgb = np.where(a[..., 3:] > 0, a[..., :3], np.array([150, 214, 250]))
+    Image.fromarray(np.uint8(np.dstack([rgb, alpha * 255]))).resize((512, 512), Image.LANCZOS).save(OUT / "frost.png")
+
+
 if __name__ == "__main__":
-    textures()
-    sounds()
+    import sys
+    # « make_assets.py powers » ne refait que ce groupe ; le hasard repart de zéro à chaque groupe
+    groups = {"textures": textures, "sounds": sounds, "powers": powers}
+    for i, (name, make) in enumerate(groups.items()):
+        if len(sys.argv) < 2 or name in sys.argv[1:]:
+            if i > 1:
+                rng = np.random.default_rng(7 + i)
+            make()
     print("ok", sum(1 for _ in OUT.iterdir()), "fichiers")

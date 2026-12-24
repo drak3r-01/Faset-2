@@ -10,6 +10,8 @@ var weather := Weather.new()
 var spawns: Array[Dictionary] = []
 var nav := RID()
 var walk_points := PackedVector3Array()  ## points atteignables, pour les bots
+var bonuses: Array[Dictionary] = []  ## {kind, pos} : voir Stakes
+var zones := PackedVector3Array()
 
 var feet: Array[Array] = []  ## voir PropTools ; gardés pour les tests
 var landings: Array[Array] = []
@@ -49,6 +51,7 @@ func build(map: Dictionary, with_nav: bool) -> void:
 		add_child(Mist.new(terrain))
 	props.kit.commit(self)
 	_read_spawns()
+	_read_stakes()
 	weather.setup(map.get("sky", {}), seed_)
 	add_child(weather)
 	if with_nav:
@@ -106,6 +109,33 @@ func _read_spawns() -> void:
 			"pos": p + Vector3(0, 0.15, 0), "team": int(s.get("team", -1)),
 			"yaw": deg_to_rad(float(s.rot)) if s.has("rot") and not data.get("mirror", false) else to_center,
 		})
+
+
+## Bonus et zones du fichier. Une map qui n'en prévoit pas en reçoit sur un cercle, à
+## l'identique sur toutes les machines (seul l'hôte connaît les chemins des bots).
+func _read_stakes() -> void:
+	var list: Array = data.get("bonus", []).duplicate()
+	var spots: Array = data.get("zones", []).duplicate()
+	if data.get("mirror", false):
+		for o: Dictionary in data.get("bonus", []):
+			list.append(_turned(o))
+	if list.is_empty():
+		for i in 6:
+			var a := TAU * i / 6.0 + 0.5
+			list.append({"kind": "gift" if i % 3 == 0 else "cocoa", "pos": [cos(a) * terrain.half.x * 0.42, sin(a) * terrain.half.y * 0.42]})
+	if spots.is_empty():
+		spots = [{"pos": [0, 0]}, {"pos": [terrain.half.x * 0.3, terrain.half.y * 0.3]}, {"pos": [-terrain.half.x * 0.3, -terrain.half.y * 0.3]}]
+	for o: Dictionary in list:
+		bonuses.append({"kind": "gift" if str(o.get("kind")) == "gift" else "cocoa", "pos": _ground(o.get("pos"))})
+	for o: Dictionary in spots:
+		zones.append(_ground(o.get("pos")))
+
+
+func _ground(v: Variant) -> Vector3:
+	var p := MapFile.vec3(v)
+	if v is Array and v.size() == 2:
+		p.y = maxf(terrain.height(p.x, p.z), terrain.water_level)
+	return p
 
 
 ## Décor vivant : forêt et hameaux au-delà de la limite, végétation dans la zone de jeu.

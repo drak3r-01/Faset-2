@@ -60,11 +60,33 @@ func _gift(o: Dictionary) -> void:
 	var s := _num(o, "scale", 1.0, 0.2, 5.0)
 	var color := _color(o, BULBS[rng.randi() % BULBS.size()])
 	var ribbon := Color(1, 0.95, 0.8) if color.r < 0.95 or color.g > 0.8 else Color(1, 0.85, 0.35)
-	_solid_box("clean", _at(xf, 0, 0.45 * s, 0), Vector3(1, 0.9, 1) * s, shade(color, 0.85), 0.04)
-	kit.box("clean", _at(xf, 0, 0.455 * s, 0), Vector3(1.02, 0.92, 0.2) * s, ribbon, 0.04)
-	kit.box("clean", _at(xf, 0, 0.455 * s, 0), Vector3(0.2, 0.92, 1.02) * s, ribbon, 0.04)
+	parcel(kit, xf, s, shade(color, 0.85), ribbon)
+	_collide_box(_at(xf, 0, 0.45 * s, 0), Vector3(1, 0.9, 1) * s)
+
+
+static func parcel(k: Kit, xf: Transform3D, s: float, color: Color, ribbon: Color) -> void:
+	k.box("clean", xf.translated_local(Vector3(0, 0.45 * s, 0)), Vector3(1, 0.9, 1) * s, color, 0.04)
+	k.box("clean", xf.translated_local(Vector3(0, 0.455 * s, 0)), Vector3(1.02, 0.92, 0.2) * s, ribbon, 0.04)
+	k.box("clean", xf.translated_local(Vector3(0, 0.455 * s, 0)), Vector3(0.2, 0.92, 1.02) * s, ribbon, 0.04)
+	k.box("clean", xf.translated_local(Vector3(0, 0.88 * s, 0)), Vector3(1.05, 0.13, 1.05) * s, color.lightened(0.12), 0.03)
 	for r: float in [-0.5, 0.5]:
-		kit.box("clean", _at(xf, r * 0.32 * s, 1.0 * s, 0, Basis(Vector3.BACK, r)), Vector3(0.36, 0.14, 0.16) * s, ribbon, 0.06)
+		k.box("clean", xf.translated_local(Vector3(r * 0.32, 1.02, 0) * s) * Transform3D(Basis(Vector3.BACK, r), Vector3.ZERO), Vector3(0.36, 0.14, 0.16) * s, ribbon, 0.06)
+
+
+## Grande tasse de chocolat chaud.
+static func mug(k: Kit, xf: Transform3D) -> void:
+	k.lathe("clean", xf, PackedVector2Array([Vector2(0, 0), Vector2(0.28, 0), Vector2(0.33, 0.08), Vector2(0.34, 0.6), Vector2(0.3, 0.6), Vector2(0.29, 0.5)]), 18, Color("d8323c"), true)
+	k.lathe("clean", xf, PackedVector2Array([Vector2(0.345, 0.2), Vector2(0.35, 0.3), Vector2(0.345, 0.4)]), 18, Color(1, 0.96, 0.88), true)
+	k.lathe("clean", xf, PackedVector2Array([Vector2(0.3, 0.5), Vector2(0, 0.52)]), 18, Color("5a3320"))
+	for i in 5:  # guimauves
+		var a := i * 2.4
+		k.box("clean", xf.translated_local(Vector3(cos(a) * 0.14, 0.55, sin(a) * 0.14)) * Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.4), Vector3.ZERO), Vector3.ONE * 0.13, Color(1, 0.97, 0.95), 0.04)
+	var last := Vector3(0.33, 0.48, 0)
+	for i in range(1, 7):
+		var a := PI * (0.5 - i / 6.0)
+		var p := Vector3(0.33 + cos(a) * 0.19, 0.3 + sin(a) * 0.18, 0)
+		k.lathe("clean", xf * Transform3D(Basis(Quaternion(Vector3.UP, (p - last).normalized())), last), PackedVector2Array([Vector2(0.045, -0.02), Vector2(0.045, last.distance_to(p) + 0.02)]), 8, Color("d8323c"), true)
+		last = p
 
 
 func _candy(o: Dictionary) -> void:
